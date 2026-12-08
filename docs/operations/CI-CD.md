@@ -34,7 +34,7 @@ gh auth login
 bash scripts/setup-github.sh <owner>/<repo>
 ```
 
-Script tạo ruleset (`.github/rulesets/protect-main-develop.json`: bắt buộc PR, 6 required checks, cấm force-push/xóa nhánh), environment `development` và `production` (production cần bạn phê duyệt, chỉ deploy từ nhánh được bảo vệ), biến port cho hai môi trường (production 8080/3000…, development 18080/13000…) và secret ngẫu nhiên. Bản sao secret lưu ở `~/.codescope/*.secrets` (quyền 600) vì GitHub không cho đọc lại secret.
+Script tạo ruleset (`.github/rulesets/protect-main-develop.json`: bắt buộc PR, 6 required checks, cấm force-push/xóa nhánh), environment `development` và `production` (production cần bạn phê duyệt, chỉ deploy từ nhánh được bảo vệ), biến port cho hai môi trường (development dải 18xxx, production dải 28xxx, để không trùng nhau và không trùng stack local dùng cổng mặc định) và secret ngẫu nhiên. Bản sao secret lưu ở `~/.codescope/*.secrets` (quyền 600) vì GitHub không cho đọc lại secret.
 
 Lưu ý: ruleset trên repo private cần gói GitHub Team trở lên; với repo public thì miễn phí.
 
@@ -100,7 +100,7 @@ Log gốc: `docs/operations/evidence/cd-rollback-drill-2026-12-08.log`. Trên Gi
 | Job deploy chờ mãi "Waiting for a runner" | runner offline hoặc thiếu label `codescope-deploy` | `sudo ./svc.sh status`, kiểm tra label |
 | `Environment 'x' is missing POSTGRES_PASSWORD` | chưa chạy `setup-github.sh` hoặc thiếu secret | thêm secret vào environment |
 | `denied` khi pull từ GHCR | package private và runner dùng token không đủ quyền | workflow đã login bằng `GITHUB_TOKEN` với `packages: read`; kiểm tra package đã liên kết repo |
-| Port đã được dùng | dev và prod trùng port | biến `*_PORT` của hai environment phải khác nhau |
+| `Bind for 127.0.0.1:<port> failed: port is already allocated` | hai môi trường (hoặc stack local) trùng cổng | dùng dải 18xxx/28xxx của `setup-github.sh`; `docker ps --format "{{.Names}} {{.Ports}}"` để tìm container giữ cổng |
 | RabbitMQ mất vhost/queue sau khi tạo lại container | hostname container đổi → node mới | `compose.yaml` đã cố định `hostname: rabbitmq` |
 | Trivy fail CRITICAL | base image có CVE đã có bản vá | Dockerfile đã `apt-get upgrade`/`apk upgrade`; rebuild để lấy bản vá mới |
 
