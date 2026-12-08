@@ -23,7 +23,7 @@ ENV APP_VERSION=${APP_VERSION} \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -Duser.timezone=UTC"
 WORKDIR /app
 COPY --from=build /workspace/backend/target/backend.jar app.jar
-COPY infrastructure/healthcheck-http.sh /usr/local/bin/healthcheck-http
+COPY --chmod=0755 infrastructure/healthcheck-http.sh /usr/local/bin/healthcheck-http
 USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
