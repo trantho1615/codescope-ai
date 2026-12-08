@@ -1,0 +1,17 @@
+{
+  "id": "interface-method-added",
+  "description": "New interface method plus implementation; nothing calls it yet.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.service.DefaultOrderService#cancel(long)",
+      "com.acme.orders.service.OrderService#cancel(long)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,1155 @@
+{
+  "dataset": {
+    "cases": 14,
+    "fixture": "orders-service",
+    "labelledBy": "hand-written ground truth"
+  },
+  "config": {
+    "maxDepth": 3
+  },
+  "baselines": {
+    "A": {
+      "changed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 17,
+        "fp": 0,
+        "fn": 0
+      },
+      "impacted": {
+        "precision": 1.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 27
+      },
+      "entrypoints": {
+        "precision": 1.0,
+        "recall": 0.111,
+        "f1": 0.2,
+        "tp": 1,
+        "fp": 0,
+        "fn": 8
+      },
+      "tests": {
+        "precision": 0.778,
+        "recall": 0.5,
+        "f1": 0.609,
+        "tp": 7,
+        "fp": 2,
+        "fn": 7
+      }
+    },
+    "B": {
+      "changed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 17,
+        "fp": 0,
+        "fn": 0
+      },
+      "impacted": {
+        "precision": 1.0,
+        "recall": 0.889,
+        "f1": 0.941,
+        "tp": 24,
+        "fp": 0,
+        "fn": 3
+      },
+      "entrypoints": {
+        "precision": 1.0,
+        "recall": 0.778,
+        "f1": 0.875,
+        "tp": 7,
+        "fp": 0,
+        "fn": 2
+      },
+      "tests": {
+        "precision": 1.0,
+        "recall": 0.929,
+        "f1": 0.963,
+        "tp": 13,
+        "fp": 0,
+        "fn": 1
+      }
+    },
+    "C": "not run (LLM disabled)"
+  },
+  "latencyMs": {
+    "p50": 4990,
+    "p95": 6280,
+    "note": "head index + analysis per case, local machine, JVM start included"
+  },
+  "cases": [
+    {
+      "id": "controller-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "discount-body-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "formatting-only",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "interface-method-added",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "INTERFACE_METHOD_ADDED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "nested-rounding-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 19,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.pricing.PriceCalculator#total(java.util.List)",
+            "com.acme.orders.pricing.PriceCalculator#total(java.util.List,java.util.Currency)",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()",
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "new-unused-method",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "next-id-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.report.ReportJob#run()",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "overload-specific-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "parse-error",
+      "status": "PARTIAL",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "UNPARSED_FILES"
+      ],
+      "risk": 10,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "private-helper-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 19,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "public-signature-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 43,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "recursive-tiering",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+            "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "repository-find-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 39,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.orders.api.OrderController#get(long)",
+            "com.acme.orders.service.DefaultOrderService#find(long)",
+            "com.acme.orders.service.OrderService#find(long)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.orders.api.OrderController#get(long)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "test-only-change",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    }
+  ]
+}

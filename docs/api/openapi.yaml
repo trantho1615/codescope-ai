@@ -1,0 +1,274 @@
+openapi: 3.1.0
+info:
+  title: "API CodeScope AI"
+  version: 2.0.0
+  description: >-
+    API đọc báo cáo phân tích tác động thay đổi cho Pull Request Java, webhook GitHub có chữ ký và API nội bộ
+    cho worker. Điểm rủi ro là heuristic để xếp hạng, không phải xác suất có lỗi. Test liên quan được chọn
+    nhưng chưa bao giờ được thực thi (status luôn SKIPPED). Xác thực hiện tại là bearer token dành cho môi
+    trường phát triển/tự host (ADR 0002, 0005), không dùng cho triển khai công khai.
+servers:
+  - url: http://localhost:8080
+security:
+  - apiToken: []
+tags:
+  - {name: webhook, description: "Tiếp nhận GitHub, xác thực bằng HMAC"}
+  - {name: reports, description: "API đọc, lọc theo allowlist installation/repository"}
+  - {name: worker, description: "API nội bộ, chỉ chấp nhận worker token"}
+  - {name: operations, description: "Probe và metrics"}
+paths:
+  /webhooks/github:
+    post:
+      tags: [webhook]
+      operationId: receiveGitHubWebhook
+      security: []
+      description: >-
+        Xác minh HMAC-SHA256 trên raw body (so sánh thời gian hằng) trước khi parse; tối đa 1 MiB; không lưu
+        payload thô. Chỉ pull_request opened/reopened/synchronize của cặp installation/repository trong
+        allowlist mới tạo run. Delivery lặp trả DUPLICATE_DELIVERY; snapshot tương đương trả EXISTING_RUN;
+        head mới đánh dấu run cũ đang chờ/chạy là SUPERSEDED.
+      parameters:
+        - {in: header, name: X-Hub-Signature-256, required: true, schema: {type: string, pattern: '^sha256=[0-9a-f]{64}$'}}
+        - {in: header, name: X-GitHub-Delivery, required: true, schema: {type: string, format: uuid}}
+        - {in: header, name: X-GitHub-Event, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: true}}}
+      responses:
+        '202':
+          description: "Đã chấp nhận (QUEUED), run tương đương đã có (EXISTING_RUN) hoặc delivery lặp (DUPLICATE_DELIVERY, runId null)."
+          content: {application/json: {schema: {$ref: '#/components/schemas/Scheduled'}}}
+        '204': {description: "Event/action có chữ ký hợp lệ nhưng không được hỗ trợ; không ghi gì."}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+
+  /api/v1/repositories:
+    get:
+      tags: [reports]
+      operationId: listRepositories
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}]
+      responses:
+        '200':
+          description: "Repository người dùng có quyền xem."
+          content: {application/json: {schema: {$ref: '#/components/schemas/RepositoryPage'}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+  /api/v1/repositories/{repoId}/pulls:
+    get:
+      tags: [reports]
+      operationId: listPullRequests
+      parameters: [{$ref: '#/components/parameters/RepoId'}, {$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}]
+      responses:
+        '200': {description: "PR kèm run mới nhất.", content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/pulls/{prId}:
+    get:
+      tags: [reports]
+      operationId: getPullRequest
+      parameters: [{$ref: '#/components/parameters/PrId'}]
+      responses:
+        '200': {description: "Metadata PR, run mới nhất và 20 run gần nhất (lịch sử bất biến).", content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/pulls/{prId}/analyses:
+    post:
+      tags: [reports]
+      operationId: requestAnalysis
+      description: "Idempotent: trả run hiện có của head hiện tại (EXISTING_RUN); chỉ xếp hàng lại (REQUEUED, attempt+1, event mới) khi run đó FAILED; tối đa 5 lần."
+      parameters: [{$ref: '#/components/parameters/PrId'}]
+      responses:
+        '202': {description: "Kết quả lập lịch.", content: {application/json: {schema: {$ref: '#/components/schemas/Scheduled'}}}}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/analyses/{runId}:
+    get:
+      tags: [reports]
+      operationId: getAnalysis
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      responses:
+        '200': {description: "Trạng thái, rủi ro theo thành phần, tóm tắt và giới hạn.", content: {application/json: {schema: {$ref: '#/components/schemas/Analysis'}}}}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/analyses/{runId}/changes:
+    get:
+      tags: [reports]
+      operationId: getChanges
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      responses:
+        '200': {description: "Symbol thay đổi (ADD/MODIFY/DELETE) và file không parse được (UNPARSED).", content: {application/json: {schema: {type: object}}}}
+  /api/v1/analyses/{runId}/impact:
+    get:
+      tags: [reports]
+      operationId: getImpact
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      responses:
+        '200': {description: "Node/cạnh của đồ thị con chịu tác động; cạnh POSSIBLE là phụ thuộc chưa phân giải chắc chắn.", content: {application/json: {schema: {type: object}}}}
+  /api/v1/analyses/{runId}/findings:
+    get:
+      tags: [reports]
+      operationId: getFindings
+      parameters: [{$ref: '#/components/parameters/RunId'}, {$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}]
+      responses:
+        '200': {description: "Findings theo mức nghiêm trọng, kèm bằng chứng và phản hồi mới nhất.", content: {application/json: {schema: {type: object}}}}
+  /api/v1/analyses/{runId}/tests:
+    get:
+      tags: [reports]
+      operationId: getTests
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      responses:
+        '200': {description: "Test được chọn; executed luôn false, status luôn SKIPPED.", content: {application/json: {schema: {type: object}}}}
+  /api/v1/findings/{findingId}/feedback:
+    post:
+      tags: [reports]
+      operationId: postFeedback
+      description: "Chỉ ghi thêm (append-only) để giữ lịch sử kiểm toán."
+      parameters: [{in: path, name: findingId, required: true, schema: {type: string, format: uuid}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: {enum: [TRUE_POSITIVE, FALSE_POSITIVE, NEEDS_REVIEW]}
+                comment: {type: [string, "null"], maxLength: 1000}
+      responses:
+        '201': {description: "Đã lưu phản hồi."}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /internal/v1/analyses/{runId}/start:
+    post:
+      tags: [worker]
+      operationId: startAnalysis
+      security: [{workerToken: []}]
+      description: >-
+        QUEUED -> RUNNING cho event hiện tại của run. Trả nguồn snapshot theo contracts/analysis-start-v1:
+        fixture, hoặc github kèm installation token chỉ đọc một repository (không được log/lưu).
+        409 STALE_EVENT, RUN_SUPERSEDED hoặc RUN_ALREADY_FINISHED nghĩa là worker acknowledge và bỏ qua.
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [schemaVersion, eventId]
+              properties:
+                schemaVersion: {const: 1}
+                eventId: {type: string, format: uuid}
+      responses:
+        '200': {description: "AnalysisStartV1."}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /internal/v1/analyses/{runId}/result:
+    post:
+      tags: [worker]
+      operationId: submitResult
+      security: [{workerToken: []}]
+      description: >-
+        Body là contracts/analysis-result-v1.schema.json (tối đa 8 MiB), được validate bằng chính file schema
+        đó rồi ghi nguyên tử. Kết quả lặp của cùng event trả 204 mà không ghi lại. Từ chối test có trạng thái
+        khác SKIPPED và finding LLM tự nhận đã được xác minh.
+      parameters: [{$ref: '#/components/parameters/RunId'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object}}}
+      responses:
+        '204': {description: "Đã lưu (hoặc bản lặp idempotent)."}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+
+  /actuator/health/readiness:
+    get:
+      tags: [operations]
+      security: []
+      description: "Không cần token, chỉ trả trạng thái (không có chi tiết). Gồm database và RabbitMQ."
+      responses: {'200': {description: UP}, '503': {description: DOWN}}
+  /actuator/health/liveness:
+    get:
+      tags: [operations]
+      security: []
+      responses: {'200': {description: UP}}
+  /actuator/prometheus:
+    get:
+      tags: [operations]
+      security: []
+      description: "Metrics Prometheus. Port chỉ bind 127.0.0.1 và trong mạng compose."
+      responses: {'200': {description: "text/plain exposition format"}}
+
+components:
+  securitySchemes:
+    apiToken: {type: http, scheme: bearer, description: "DEV_API_TOKEN — chỉ đọc báo cáo và gửi feedback."}
+    workerToken: {type: http, scheme: bearer, description: "WORKER_TOKEN — chỉ /internal/**; khác API token."}
+  parameters:
+    RunId: {in: path, name: runId, required: true, schema: {type: string, format: uuid}}
+    PrId: {in: path, name: prId, required: true, schema: {type: string, format: uuid}}
+    RepoId: {in: path, name: repoId, required: true, schema: {type: string, format: uuid}}
+    Page: {in: query, name: page, schema: {type: integer, minimum: 0, maximum: 10000, default: 0}}
+    Size: {in: query, name: size, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+  responses:
+    Error:
+      description: "Lỗi thống nhất; không chứa nội dung exception."
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message, correlationId]
+            properties:
+              code: {type: string}
+              message: {type: string}
+              correlationId: {type: string, format: uuid}
+  schemas:
+    Scheduled:
+      type: object
+      properties:
+        outcome: {enum: [QUEUED, EXISTING_RUN, DUPLICATE_DELIVERY, REQUEUED]}
+        runId: {type: [string, "null"], format: uuid}
+    RepositoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              fullName: {type: string}
+              defaultBranch: {type: string}
+              pullRequests: {type: integer}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    Analysis:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        status: {enum: [QUEUED, RUNNING, COMPLETED, PARTIAL, FAILED, SUPERSEDED]}
+        executionMode: {enum: [STATIC, STUB]}
+        attempt: {type: integer}
+        latest: {type: boolean, description: "false nghĩa là run lịch sử, đã có run mới hơn cho PR"}
+        risk:
+          oneOf:
+            - {type: "null"}
+            - type: object
+              properties:
+                score: {type: integer, minimum: 0, maximum: 100}
+                level: {enum: [LOW, MEDIUM, HIGH, CRITICAL]}
+                scoringVersion: {type: string}
+                complete: {type: boolean}
+                missing: {type: array, items: {type: string}}
+                components:
+                  type: object
+                  properties:
+                    impact: {type: number}
+                    complexity: {type: number}
+                    testRisk: {type: number}
+                    staticSeverity: {type: number}
+        testsExecuted: {const: false}
+        limitations: {type: string}
+        errorCode: {type: [string, "null"]}

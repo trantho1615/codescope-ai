@@ -1,0 +1,18 @@
+{
+  "id": "test-only-change",
+  "description": "Only a test changes.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,33 @@
+# Kiểm thử
+
+## Tháp kiểm thử và số lượng (đo ngày 08–09/12/2026 trên máy phát triển Windows + Docker Desktop)
+
+| Tầng | Bộ | Số test | Lệnh |
+|---|---|---:|---|
+| Unit Java | `java-indexer` (key ổn định, overload, nested, endpoint, override, record, hash bỏ qua format, parse lỗi, giới hạn, tất định, CLI) | 11 | `mvn -B verify` |
+| Unit Java | backend (HMAC, payload, allowlist, JWT GitHub App, Check Run, contract validator đọc mẫu do Python sinh) | 17 | `mvn -B verify` |
+| Integration Java | PostgreSQL + RabbitMQ thật: khử trùng lặp đồng thời, supersede, rollback nguyên tử, broker sập rồi phục hồi, vòng đời start/result, event cũ, kết quả sai bị từ chối nguyên tử, retry, IDOR, phân trang, feedback | 17 | `mvn -B verify -Pintegration` |
+| Unit + integration Python | diff, đồ thị/BFS, rule, điểm, LLM (giả lập SDK), giải nén tarball độc hại, worker (ack/DLQ/retry), indexer jar thật trên fixture, event do Java publish | 60 | `pytest` (coverage 88.95%, ngưỡng 80%) |
+| Frontend | layout đồ thị, router, báo cáo run + feedback | 6 | `npm test` |
+| Benchmark | 14 case có đáp án, phương án A vs B | 14 case | `python benchmark/run_benchmark.py` |
+| E2E | stack container thật: webhook ký → outbox → RabbitMQ → worker → indexer → báo cáo → UI; tắt broker giữa chừng | 29 check | `python scripts/smoke.py --broker-outage` |
+| Bảo mật image | Trivy, lỗ hổng HIGH/CRITICAL có bản vá | 0 / 3 image | CI job `images-e2e` |
+
+## Chạy toàn bộ trên máy
+
+```powershell
+.\scripts\dev.ps1 test        # Windows
+```
+```bash
+bash scripts/dev.sh test       # Linux / WSL2
+```
+
+Integration test dùng schema `codescope_it` và vhost `codescope-it` riêng, chỉ xóa dữ liệu trong đó.
+
+## Những gì cố ý KHÔNG được kiểm
+
+- Không chạy test của repository được phân tích (chưa có runner cô lập, đặc tả §7). Mọi kết quả test là `SKIPPED`.
+- Luồng `SOURCE_MODE=github` và Check Run chỉ được kiểm với GitHub giả lập, chưa với GitHub App thật.
+- Phương án C (có LLM) của benchmark chưa chạy (cần API key, tốn chi phí).
+- Workflow GitHub Actions chưa chạy trên GitHub (repo chưa có remote). Script deploy đã được diễn tập cục bộ (xem `RUNBOOK.md`).
+- Giao diện chưa được kiểm thủ công bằng trình duyệt trong lần bàn giao này; chỉ có test component và smoke kiểm SPA + proxy.

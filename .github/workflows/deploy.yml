@@ -1,0 +1,220 @@
+name: Deploy
+run-name: Deploy ${{ inputs.environment || (github.ref_name == 'main' && 'production' || 'development') }} @ ${{ inputs.ref || github.sha }}
+
+# push develop -> development, push main -> production (requires reviewer approval on the GitHub
+# environment). workflow_dispatch redeploys or rolls back any previously built commit.
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [development, production]
+        required: true
+      ref:
+        description: Commit SHA to deploy (empty = branch head). Use a <env>-last-good SHA to roll back.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      sha: ${{ steps.plan.outputs.sha }}
+      registry: ${{ steps.plan.outputs.registry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_REF: ${{ inputs.ref }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          environment="${INPUT_ENV:-$([ "$GITHUB_REF_NAME" = main ] && echo production || echo development)}"
+          sha="$(git rev-parse --verify "${INPUT_REF:-$GITHUB_SHA}^{commit}")"
+          registry="ghcr.io/${OWNER,,}/codescope"
+          last_good="$(git rev-list -n 1 "${environment}-last-good" 2>/dev/null || echo none)"
+          {
+            echo "environment=$environment"; echo "sha=$sha"; echo "registry=$registry"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Deployment plan"
+            echo "| Item | Value |"; echo "|---|---|"
+            echo "| Environment | \`$environment\` |"
+            echo "| Commit | \`$sha\` |"
+            echo "| Images | \`$registry/{backend,analyzer,frontend}:sha-$sha\` |"
+            echo "| Current last-good | \`$last_good\` |"
+            echo "| Trigger | $GITHUB_EVENT_NAME by @$GITHUB_ACTOR |"
+            git log --oneline "${last_good}..$sha" 2>/dev/null | head -20 | sed 's/^/    /' | { echo; echo "Commits since last good:"; echo '```'; cat; echo '```'; } || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build and push images
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build only missing images (rollbacks reuse existing ones)
+        env:
+          REGISTRY: ${{ needs.plan.outputs.registry }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          for svc in backend analyzer frontend; do
+            image="$REGISTRY/$svc:sha-$SHA"
+            if docker manifest inspect "$image" >/dev/null 2>&1; then
+              echo "exists: $image"; continue
+            fi
+            docker buildx build --push --provenance=true --sbom=true \
+              --file "infrastructure/$svc.Dockerfile" \
+              --build-arg APP_VERSION="sha-$SHA" --build-arg VCS_REF="$SHA" \
+              --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --cache-from "type=gha,scope=$svc" --cache-to "type=gha,mode=max,scope=$svc" \
+              --tag "$image" .
+            echo "- built \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  deploy:
+    name: Deploy ${{ needs.plan.outputs.environment }}
+    needs: [plan, build]
+    runs-on: [self-hosted, codescope-deploy]
+    timeout-minutes: 30
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+      url: ${{ vars.PUBLIC_UI_URL }}
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: write # move the <env>-last-good tag
+      packages: read
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      IMAGE_REGISTRY: ${{ needs.plan.outputs.registry }}
+      DEPLOY_LOG_DIR: ${{ github.workspace }}/deploy-logs
+      COMPOSE_PROFILES: ${{ vars.COMPOSE_PROFILES }}
+      SMOKE_MODE: ${{ vars.SOURCE_MODE == 'github' && 'readonly' || 'full' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Locate environment file in runner temp
+        run: echo "ENV_FILE=$RUNNER_TEMP/codescope-$ENVIRONMENT.env" >> "$GITHUB_ENV"
+      - name: Write environment file (0600, runner temp, deleted afterwards)
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          GITHUB_WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          DEV_API_TOKEN: ${{ secrets.DEV_API_TOKEN }}
+          WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          ALLOWED_GITHUB_PAIRS: ${{ vars.ALLOWED_GITHUB_PAIRS }}
+          SOURCE_MODE: ${{ vars.SOURCE_MODE || 'fixture' }}
+          CHECKS_ENABLED: ${{ vars.CHECKS_ENABLED || 'false' }}
+          GITHUB_APP_ID: ${{ vars.APP_ID }}
+          PUBLIC_UI_URL: ${{ vars.PUBLIC_UI_URL }}
+          LLM_ENABLED: ${{ vars.LLM_ENABLED || 'false' }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'disabled' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          BACKEND_PORT: ${{ vars.BACKEND_PORT }}
+          FRONTEND_PORT: ${{ vars.FRONTEND_PORT }}
+          ANALYZER_PORT: ${{ vars.ANALYZER_PORT }}
+          POSTGRES_PORT: ${{ vars.POSTGRES_PORT }}
+          RABBITMQ_PORT: ${{ vars.RABBITMQ_PORT }}
+          RABBITMQ_MGMT_PORT: ${{ vars.RABBITMQ_MGMT_PORT }}
+          PROMETHEUS_PORT: ${{ vars.PROMETHEUS_PORT }}
+          GRAFANA_PORT: ${{ vars.GRAFANA_PORT }}
+        run: |
+          umask 077
+          : > "$ENV_FILE"
+          for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD GITHUB_WEBHOOK_SECRET DEV_API_TOKEN WORKER_TOKEN \
+                      ALLOWED_GITHUB_PAIRS SOURCE_MODE CHECKS_ENABLED GITHUB_APP_ID GITHUB_APP_PRIVATE_KEY \
+                      PUBLIC_UI_URL LLM_ENABLED LLM_PROVIDER LLM_MODEL LLM_API_KEY GRAFANA_ADMIN_PASSWORD \
+                      BACKEND_PORT FRONTEND_PORT ANALYZER_PORT POSTGRES_PORT RABBITMQ_PORT RABBITMQ_MGMT_PORT \
+                      PROMETHEUS_PORT GRAFANA_PORT; do
+            value="${!name:-}"
+            [ -n "$value" ] || continue
+            value="${value//$'\n'/\\n}"   # env files are single-line; the backend restores PEM newlines
+            printf '%s=%s\n' "$name" "$value" >> "$ENV_FILE"
+          done
+          echo "LOCAL_DEV_ENABLED=true" >> "$ENV_FILE"
+          for required in POSTGRES_PASSWORD RABBITMQ_PASSWORD GITHUB_WEBHOOK_SECRET DEV_API_TOKEN WORKER_TOKEN ALLOWED_GITHUB_PAIRS; do
+            grep -q "^$required=" "$ENV_FILE" || { echo "::error::Environment '$ENVIRONMENT' is missing $required"; exit 1; }
+          done
+      - name: Deploy (pre-checks, backup, release, smoke, automatic rollback)
+        run: bash scripts/deploy.sh "$ENVIRONMENT" "$SHA"
+      - name: Mark ${{ needs.plan.outputs.environment }}-last-good
+        run: |
+          git tag -f "${ENVIRONMENT}-last-good" "$SHA"
+          git push -f origin "refs/tags/${ENVIRONMENT}-last-good"
+          echo "### ✅ \`$ENVIRONMENT\` now runs \`$SHA\` (tag \`${ENVIRONMENT}-last-good\` moved)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Failure summary
+        if: failure()
+        run: |
+          {
+            echo "### ❌ Deployment of \`$SHA\` to \`$ENVIRONMENT\` failed"
+            echo "The release was rolled back automatically if a \`${ENVIRONMENT}-last-good\` existed; see deploy-logs."
+            echo '```'; tail -n 30 deploy-logs/deploy.log 2>/dev/null || true; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload deployment logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deploy-${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.sha }}
+          path: deploy-logs/
+          retention-days: 90
+      - name: Comment result on the commit
+        if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          JOB_STATUS: ${{ job.status }}
+        with:
+          script: |
+            const ok = process.env.JOB_STATUS === 'success';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.repos.createCommitComment({
+              owner: context.repo.owner, repo: context.repo.repo, commit_sha: process.env.SHA,
+              body: `${ok ? '✅' : '❌'} Deploy to **${process.env.ENVIRONMENT}** ${ok ? 'succeeded' : 'failed (automatic rollback attempted)'} — [run](${runUrl})`,
+            });
+      - name: Notify Slack (optional)
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          [ -n "$SLACK_WEBHOOK_URL" ] || exit 0
+          text="CodeScope deploy to $ENVIRONMENT: $JOB_STATUS ($SHA)"
+          curl -fsS -X POST -H 'Content-Type: application/json' --data "{\"text\":\"$text\"}" "$SLACK_WEBHOOK_URL" || true
+      - name: Remove environment file
+        if: always()
+        run: rm -f "$ENV_FILE"

@@ -1,0 +1,1 @@
+{"root":["./src/app.test.tsx","./src/app.tsx","./src/api.ts","./src/graph.test.ts","./src/graph.ts","./src/main.tsx","./src/router.test.ts","./src/router.tsx","./src/setuptests.ts","./src/vite-env.d.ts","./src/components/findings.tsx","./src/components/impactgraph.tsx","./src/components/common.tsx","./src/pages/pages.tsx","./vite.config.ts"],"version":"6.0.3"}

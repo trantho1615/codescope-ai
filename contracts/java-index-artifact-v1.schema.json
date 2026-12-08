@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codescope.local/contracts/java-index-artifact-v1.schema.json",
+  "title": "JavaIndexArtifactV1",
+  "description": "Output of the java-indexer CLI for one source snapshot. Paths are relative to the snapshot root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "indexerVersion", "complete", "files", "symbols", "calls", "warnings", "stats"],
+  "$defs": {
+    "symbolKey": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "relPath": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "^(?!/)(?!.*\\.\\./)[^\\\\]+$"},
+    "entrypoint": {
+      "type": "object", "additionalProperties": false,
+      "required": ["httpMethod", "path", "certain"],
+      "properties": {
+        "httpMethod": {"enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "ANY"]},
+        "path": {"type": ["string", "null"], "maxLength": 1000},
+        "certain": {"type": "boolean"}
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "indexerVersion": {"type": "string", "maxLength": 40},
+    "complete": {"type": "boolean"},
+    "files": {
+      "type": "array", "maxItems": 20000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "status", "testSource"],
+        "properties": {
+          "path": {"$ref": "#/$defs/relPath"},
+          "status": {"enum": ["PARSED", "FAILED", "SKIPPED_TOO_LARGE"]},
+          "testSource": {"type": "boolean"},
+          "errorCode": {"type": "string", "maxLength": 100},
+          "errorLine": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "symbols": {
+      "type": "array", "maxItems": 200000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["key", "kind", "file", "startLine", "endLine", "signature", "visibility", "bodyHash", "isTest", "keyResolved", "annotations", "overrides"],
+        "properties": {
+          "key": {"$ref": "#/$defs/symbolKey"},
+          "kind": {"enum": ["CLASS", "METHOD", "CONSTRUCTOR"]},
+          "file": {"$ref": "#/$defs/relPath"},
+          "startLine": {"type": "integer", "minimum": 1},
+          "endLine": {"type": "integer", "minimum": 1},
+          "signature": {"type": "string", "maxLength": 4000},
+          "visibility": {"enum": ["PUBLIC", "PROTECTED", "PACKAGE", "PRIVATE"]},
+          "bodyHash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "isTest": {"type": "boolean"},
+          "keyResolved": {"type": "boolean"},
+          "annotations": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 200}},
+          "overrides": {"type": "array", "maxItems": 50, "items": {"$ref": "#/$defs/symbolKey"}},
+          "entrypoint": {"$ref": "#/$defs/entrypoint"}
+        }
+      }
+    },
+    "calls": {
+      "type": "array", "maxItems": 500000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["caller", "status", "name", "argCount", "line"],
+        "properties": {
+          "caller": {"$ref": "#/$defs/symbolKey"},
+          "callee": {"$ref": "#/$defs/symbolKey"},
+          "status": {"enum": ["RESOLVED", "UNRESOLVED"]},
+          "name": {"type": "string", "maxLength": 300},
+          "argCount": {"type": "integer", "minimum": 0},
+          "line": {"type": "integer", "minimum": 0},
+          "reason": {"type": "string", "maxLength": 100}
+        }
+      }
+    },
+    "warnings": {"type": "array", "maxItems": 100, "items": {"type": "string", "maxLength": 200}},
+    "stats": {
+      "type": "object", "additionalProperties": false,
+      "required": ["files", "parsedFiles", "failedFiles", "symbols", "resolvedCalls", "unresolvedCalls", "externalCalls", "durationMs"],
+      "properties": {
+        "files": {"type": "integer", "minimum": 0},
+        "parsedFiles": {"type": "integer", "minimum": 0},
+        "failedFiles": {"type": "integer", "minimum": 0},
+        "symbols": {"type": "integer", "minimum": 0},
+        "resolvedCalls": {"type": "integer", "minimum": 0},
+        "unresolvedCalls": {"type": "integer", "minimum": 0},
+        "externalCalls": {"type": "integer", "minimum": 0},
+        "durationMs": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

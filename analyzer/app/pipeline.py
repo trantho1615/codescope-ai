@@ -1,0 +1,248 @@
+"""Analysis pipeline: index artifacts -> symbol diff -> graph -> bounded impact -> rules -> score -> LLM."""
+
+import time
+from pathlib import Path
+
+from app.config import AnalysisLimits
+from app.contracts import schemas
+from app.graph.diff import diff_artifacts
+from app.graph.impact import CodeGraph, ImpactResult, build_graph, reverse_impact
+from app.indexing.indexer import run_indexer
+from app.llm import explain as llm
+from app.llm.base import LlmProvider
+from app.risk import rules
+from app.risk.scoring import ScoreInputs, score
+
+ANALYSIS_VERSION = "codescope-analysis-0.2.0"
+SKIP_REASON = "Not executed: test execution is disabled until an isolated runner is configured."
+
+
+def analyze_snapshots(
+    base_dir: Path,
+    head_dir: Path,
+    work_dir: Path,
+    *,
+    event_id: str,
+    indexer_jar: Path,
+    java: str,
+    limits: AnalysisLimits,
+    provider: LlmProvider | None = None,
+) -> dict:
+    base = run_indexer(
+        base_dir, work_dir / "base-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
+    )
+    head = run_indexer(
+        head_dir, work_dir / "head-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
+    )
+    return analyze_artifacts(base, head, event_id=event_id, limits=limits, provider=provider)
+
+
+def _node_type(graph: CodeGraph, key: str) -> str:
+    symbol = graph.symbols[key]
+    if symbol.get("isTest"):
+        return "TEST"
+    if symbol.get("entrypoint"):
+        return "ENTRYPOINT"
+    return "CLASS" if symbol["kind"] == "CLASS" else "METHOD"
+
+
+def _nodes(graph: CodeGraph, impact: ImpactResult, changed: dict, limit: int) -> tuple[list, bool]:
+    reached = sorted(impact.all_reached().items(), key=lambda kv: (kv[1].depth, kv[0]))
+    nodes = []
+    for key, reach in reached[:limit]:
+        symbol = graph.symbols[key]
+        nodes.append(
+            {
+                "symbolKey": key,
+                "nodeType": _node_type(graph, key),
+                "filePath": symbol["file"],
+                "metadata": {
+                    "kind": symbol["kind"],
+                    "depth": reach.depth,
+                    "resolution": reach.resolution,
+                    "changeType": changed.get(key),
+                    "signature": symbol["signature"][:500],
+                    "startLine": symbol["startLine"],
+                    "endLine": symbol["endLine"],
+                    "visibility": symbol["visibility"],
+                    "entrypoint": symbol.get("entrypoint"),
+                    "parent": reach.parent,
+                },
+            }
+        )
+    return nodes, len(reached) > limit
+
+
+def _edges(graph: CodeGraph, keys: set[str]) -> list[dict]:
+    edges = []
+    for edge in sorted(graph.edges.values(), key=lambda e: (e.source, e.target, e.edge_type)):
+        if edge.source in keys and edge.target in keys:
+            edge_type = "TESTS" if graph.is_test(edge.source) else edge.edge_type
+            edges.append(
+                {
+                    "source": edge.source,
+                    "target": edge.target,
+                    "edgeType": edge_type,
+                    "resolutionStatus": edge.resolution,
+                    "metadata": {"via": edge.via},
+                }
+            )
+    return edges[:20000]
+
+
+def analyze_artifacts(
+    base: dict, head: dict, *, event_id: str, limits: AnalysisLimits, provider: LlmProvider | None = None
+) -> dict:
+    started = time.monotonic()
+    diff = diff_artifacts(base, head)
+    deleted = {c.key for c in diff.changes if c.change_type == "DELETE"}
+    graph = build_graph(head, base, deleted)
+    seeds = [c.key for c in diff.changes]
+    impact = reverse_impact(graph, seeds, limits.max_depth, limits.max_impacted_nodes)
+    production_seeds = [c.key for c in diff.production_changes() if c.kind != "CLASS"]
+    coverage = rules.tests_by_seed(graph, production_seeds, limits.max_depth)
+
+    findings = (
+        rules.public_api_rule(diff, graph)
+        + rules.entrypoint_rule(graph, impact)
+        + rules.wide_impact_rule(impact, limits.max_depth)
+        + rules.missing_tests_rule(diff, graph, coverage, limits.max_depth)
+        + rules.interface_method_rule(diff, graph)
+        + rules.unparsed_rule(diff)
+        + rules.unresolved_rule(diff, graph)
+    )
+
+    partial = bool(diff.unparsed_files) or not base["complete"] or not head["complete"]
+    reached_entrypoints = [
+        k for k in {**impact.seeds, **impact.impacted} if graph.symbols[k].get("entrypoint")
+    ]
+    production = diff.production_changes()
+    covered = rules.regression_candidates(diff, graph)
+    fraction = (sum(1 for c in covered if coverage.get(c.key)) / len(covered)) if covered else None
+    risk = score(
+        ScoreInputs(
+            impacted=len(impact.impacted),
+            entrypoints=len(reached_entrypoints),
+            changed_production=len(production),
+            signature_changes=len(rules.signature_changes(diff)),
+            covered_fraction=fraction,
+            severities=[f["severity"] for f in findings],
+            partial=partial,
+        )
+    )
+
+    selected: dict[str, set[str]] = {t: set() for t in impact.tests}
+    for seed, tests in coverage.items():
+        for test in tests:
+            selected.setdefault(test, set()).add(seed)
+    for test, reach in impact.tests.items():
+        if not selected[test]:
+            selected[test].add(reach.origin)
+    tests = [
+        {"testIdentifier": t, "status": "SKIPPED", "reason": SKIP_REASON, "selectedBecause": sorted(s)[:20]}
+        for t, s in sorted(selected.items())
+    ]
+
+    warnings = list(dict.fromkeys(base["warnings"] + head["warnings"]))
+    llm_invocations = []
+    if provider is not None and production:
+        paths = [impact.path_to(k) for k in sorted(impact.impacted)]
+        context = llm.build_context(production, paths, findings, sorted(selected))
+        llm_findings, call = llm.explain(provider, context)
+        findings += llm_findings
+        if call is not None:
+            llm_invocations.append(call.invocation())
+            if call.status != "SUCCEEDED":
+                warnings.append(f"LLM_{call.status}")
+
+    changed = {c.key: c.change_type for c in diff.changes}
+    nodes, nodes_truncated = _nodes(graph, impact, changed, limits.max_result_nodes)
+    if nodes_truncated:
+        warnings.append("RESULT_NODES_TRUNCATED")
+    if impact.truncated:
+        warnings.append("IMPACT_TRAVERSAL_TRUNCATED")
+    changes = [
+        {
+            "filePath": c.file,
+            "changeType": c.change_type,
+            "symbolKey": c.key,
+            "symbolType": c.kind,
+            "oldSignature": c.old_signature,
+            "newSignature": c.new_signature,
+            "startLine": c.start_line,
+            "endLine": c.end_line,
+            "resolutionStatus": "RESOLVED" if c.key_resolved else "UNRESOLVED",
+        }
+        for c in diff.changes
+    ] + [
+        {
+            "filePath": path,
+            "changeType": "MODIFY",
+            "symbolKey": None,
+            "symbolType": None,
+            "oldSignature": None,
+            "newSignature": None,
+            "startLine": None,
+            "endLine": None,
+            "resolutionStatus": "UNPARSED",
+        }
+        for path in diff.unparsed_files
+    ]
+
+    result = {
+        "schemaVersion": 1,
+        "eventId": event_id,
+        "status": "PARTIAL" if partial or impact.truncated else "COMPLETED",
+        "errorCode": None,
+        "analysisVersion": ANALYSIS_VERSION,
+        "risk": risk,
+        "summary": {
+            "changedSymbols": len(diff.changes),
+            "potentiallyImpactedSymbols": len(impact.impacted),
+            "impactedEntrypoints": len(reached_entrypoints),
+            "relatedTests": len(tests),
+            "unresolvedReferences": graph.ambiguous_references,
+            "unparsedFiles": len(diff.unparsed_files),
+            "truncated": impact.truncated or nodes_truncated,
+            "durationMs": int((time.monotonic() - started) * 1000),
+        },
+        "changes": changes[:5000],
+        "nodes": nodes,
+        "edges": _edges(graph, {n["symbolKey"] for n in nodes}),
+        "findings": findings[:200],
+        "tests": tests[:2000],
+        "llmInvocations": llm_invocations,
+        "warnings": warnings[:100],
+    }
+    schemas.validator(schemas.RESULT).validate(result)
+    return result
+
+
+def failed_result(event_id: str, error_code: str) -> dict:
+    result = {
+        "schemaVersion": 1,
+        "eventId": event_id,
+        "status": "FAILED",
+        "errorCode": error_code,
+        "analysisVersion": ANALYSIS_VERSION,
+        "risk": None,
+        "summary": {
+            "changedSymbols": 0,
+            "potentiallyImpactedSymbols": 0,
+            "impactedEntrypoints": 0,
+            "relatedTests": 0,
+            "unresolvedReferences": 0,
+            "unparsedFiles": 0,
+            "truncated": False,
+            "durationMs": 0,
+        },
+        "changes": [],
+        "nodes": [],
+        "edges": [],
+        "findings": [],
+        "tests": [],
+        "llmInvocations": [],
+        "warnings": [],
+    }
+    schemas.validator(schemas.RESULT).validate(result)
+    return result

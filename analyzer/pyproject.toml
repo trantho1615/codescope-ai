@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=78"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codescope-analyzer"
+version = "0.2.0"
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "fastapi==0.163.1", "uvicorn==0.54.0", "pika==1.5.0",
+  "httpx==0.28.1", "jsonschema==4.26.0",
+  "prometheus-client==0.26.0", "anthropic==2.18.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "pytest-cov==7.1.0", "ruff==0.17.5"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

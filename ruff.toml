@@ -1,0 +1,16 @@
+# Single lint configuration for all Python in the repository (analyzer, benchmark, scripts).
+target-version = "py313"
+line-length = 110
+extend-exclude = ["benchmark/fixtures", "benchmark/cases"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "S", "BLE"]
+# S101: pytest uses assert; S603/S607: subprocess with fixed argv is the documented design.
+ignore = ["S101", "S603", "S607"]
+
+[lint.per-file-ignores]
+"analyzer/tests/**" = ["S105", "S106", "S108"]
+"scripts/**" = ["S105", "S106"]
+
+[lint.isort]
+known-first-party = ["app", "factories"]
