@@ -6,14 +6,19 @@
 set -euo pipefail
 REPO="${1:?usage: setup-github.sh <owner>/<repo>}"
 ME="$(gh api user --jq .id)"
-rand() { python3 -c 'import secrets; print(secrets.token_urlsafe(32))'; }
+rand() {
+  local value
+  value="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))' 2>/dev/null || python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  [ "${#value}" -ge 32 ] || { echo "could not generate a random secret (python missing?)" >&2; exit 1; }
+  printf '%s' "$value"
+}
 
 echo "== ruleset (PR required, 6 required checks, no force-push/deletion) on main and develop"
 gh api -X POST "repos/$REPO/rulesets" --input .github/rulesets/protect-main-develop.json >/dev/null \
   || echo "   ruleset exists or plan does not support rulesets on private repos; configure it in Settings"
 
 echo "== environments"
-gh api -X PUT "repos/$REPO/environments/development" -f wait_timer=0 >/dev/null
+gh api -X PUT "repos/$REPO/environments/development" -F wait_timer=0 >/dev/null
 gh api -X PUT "repos/$REPO/environments/production" --input - >/dev/null <<JSON
 {"reviewers":[{"type":"User","id":$ME}],"deployment_branch_policy":{"protected_branches":true,"custom_branch_policies":false}}
 JSON

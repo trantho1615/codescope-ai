@@ -249,6 +249,9 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
           image-ref: codescope/backend:ci-${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
@@ -257,6 +260,9 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
           image-ref: codescope/analyzer:ci-${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
@@ -265,6 +271,9 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
           image-ref: codescope/frontend:ci-${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
