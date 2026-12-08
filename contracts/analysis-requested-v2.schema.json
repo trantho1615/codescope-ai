@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codescope.local/contracts/analysis-requested-v2.schema.json",
+  "title": "AnalysisRequestedV2",
+  "description": "Backend -> worker (RabbitMQ). Supersedes AnalysisRequestedV1 (STUB only). Delivery is at-least-once.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventType", "eventId", "correlationId", "occurredAt", "runId", "repositoryId", "installationId", "githubRepositoryId", "repositoryFullName", "prNumber", "baseSha", "headSha", "analyzerConfigHash", "attempt"],
+  "properties": {
+    "schemaVersion": {"const": 2},
+    "eventType": {"const": "AnalysisRequestedV2"},
+    "eventId": {"type": "string", "format": "uuid"},
+    "correlationId": {"type": "string", "format": "uuid"},
+    "occurredAt": {"type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"},
+    "runId": {"type": "string", "format": "uuid"},
+    "repositoryId": {"type": "string", "format": "uuid"},
+    "installationId": {"type": "integer", "minimum": 1},
+    "githubRepositoryId": {"type": "integer", "minimum": 1},
+    "repositoryFullName": {"type": "string", "pattern": "^(?!\\.\\.?/)[A-Za-z0-9_.-]{1,100}/(?!\\.\\.?$)[A-Za-z0-9_.-]{1,100}$", "maxLength": 201},
+    "prNumber": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "baseSha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "headSha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "analyzerConfigHash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "attempt": {"type": "integer", "minimum": 1, "maximum": 100}
+  }
+}

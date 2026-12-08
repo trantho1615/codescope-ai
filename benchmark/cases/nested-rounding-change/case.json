@@ -1,0 +1,27 @@
+{
+  "id": "nested-rounding-change",
+  "description": "Rounding mode changed in a nested static class.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.pricing.PriceCalculator.Rounding#round(java.math.BigDecimal,int)"
+    ],
+    "impacted": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "com.acme.orders.pricing.PriceCalculator#total(java.util.List)",
+      "com.acme.orders.pricing.PriceCalculator#total(java.util.List,java.util.Currency)",
+      "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+      "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+    ],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+    ],
+    "tests": [
+      "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()",
+      "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

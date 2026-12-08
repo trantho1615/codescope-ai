@@ -1,0 +1,68 @@
+name: Security scan
+
+# Weekly (and on demand) scan of the repository and of the images currently deployed, so new CVEs in
+# unchanged code are noticed. PR-time image scanning lives in ci.yml.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependencies, secrets and IaC misconfiguration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          skip-dirs: frontend/node_modules,benchmark/fixtures,benchmark/cases
+          exit-code: "1"
+
+  deployed-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [development, production]
+        service: [backend, analyzer, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          sha="$(git rev-list -n 1 "${{ matrix.environment }}-last-good" 2>/dev/null || true)"
+          [ -n "$sha" ] || { echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          echo "ref=ghcr.io/${OWNER,,}/codescope/${{ matrix.service }}:sha-$sha" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.image.outputs.skip != 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: steps.image.outputs.skip != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.ref }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

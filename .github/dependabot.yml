@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    target-branch: develop
+    commit-message: {prefix: "ci"}
+  - package-ecosystem: maven
+    directory: /
+    schedule: {interval: weekly}
+    target-branch: develop
+    commit-message: {prefix: "build"}
+    groups:
+      spring: {patterns: ["org.springframework*"]}
+  - package-ecosystem: pip
+    directory: /analyzer
+    schedule: {interval: weekly}
+    target-branch: develop
+    commit-message: {prefix: "build"}
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: weekly}
+    target-branch: develop
+    commit-message: {prefix: "build"}
+    groups:
+      frontend-tooling: {patterns: ["eslint*", "@eslint/*", "typescript*", "vite*", "vitest*", "@vitejs/*"]}
+  - package-ecosystem: docker
+    directories: ["/infrastructure"]
+    schedule: {interval: weekly}
+    target-branch: develop
+    commit-message: {prefix: "build"}

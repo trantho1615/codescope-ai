@@ -1,0 +1,173 @@
+name: codescope-ai
+
+# Local development: `docker compose up -d --build`. Deployments (scripts/deploy.sh) pull tagged images
+# from the registry instead (IMAGE_REGISTRY / IMAGE_TAG) and run one project per environment.
+# Every published port binds to 127.0.0.1: this stack has no production login and must not be public.
+
+x-app-hardening: &app-hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  read_only: true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: codescope
+      POSTGRES_USER: codescope
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codescope -d codescope"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4.4.1-management
+    # Stable node name: RabbitMQ stores data per node (rabbit@<hostname>); a recreated container with a
+    # random hostname would silently start empty and lose durable queues, vhosts and DLQ contents.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: codescope
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    <<: *app-hardening
+    build:
+      context: .
+      dockerfile: infrastructure/backend.Dockerfile
+      args: {APP_VERSION: "${IMAGE_TAG:-local}", VCS_REF: "${VCS_REF:-local}"}
+    image: ${IMAGE_REGISTRY:-codescope}/backend:${IMAGE_TAG:-local}
+    environment:
+      LOCAL_DEV_ENABLED: ${LOCAL_DEV_ENABLED:?Set LOCAL_DEV_ENABLED}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/codescope
+      SPRING_DATASOURCE_USERNAME: codescope
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: codescope
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:?Set GITHUB_WEBHOOK_SECRET}
+      DEV_API_TOKEN: ${DEV_API_TOKEN:?Set DEV_API_TOKEN}
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set WORKER_TOKEN}
+      ALLOWED_GITHUB_PAIRS: ${ALLOWED_GITHUB_PAIRS:?Set ALLOWED_GITHUB_PAIRS}
+      SOURCE_MODE: ${SOURCE_MODE:-fixture}
+      CHECKS_ENABLED: ${CHECKS_ENABLED:-false}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      PUBLIC_UI_URL: ${PUBLIC_UI_URL:-http://localhost:3000}
+      DEPLOY_ENVIRONMENT: ${DEPLOY_ENVIRONMENT:-local}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOG_FORMAT:-ecs}
+    tmpfs: ["/tmp"]
+    ports: ["127.0.0.1:${BACKEND_PORT:-8080}:8080"]
+    mem_limit: 768m
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  analyzer-api:
+    <<: *app-hardening
+    build: &analyzer-build
+      context: .
+      dockerfile: infrastructure/analyzer.Dockerfile
+      args: {APP_VERSION: "${IMAGE_TAG:-local}", VCS_REF: "${VCS_REF:-local}"}
+    image: ${IMAGE_REGISTRY:-codescope}/analyzer:${IMAGE_TAG:-local}
+    ports: ["127.0.0.1:${ANALYZER_PORT:-8000}:8000"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *app-hardening
+    build: *analyzer-build
+    image: ${IMAGE_REGISTRY:-codescope}/analyzer:${IMAGE_TAG:-local}
+    command: ["python", "-m", "app.worker.main"]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: codescope
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      BACKEND_URL: http://backend:8080
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      FIXTURE_MANIFEST: /app/benchmark/manifest.json
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-disabled}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      INDEXER_TIMEOUT_SECONDS: ${INDEXER_TIMEOUT_SECONDS:-120}
+    tmpfs: ["/tmp:size=1g"]
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if b'codescope_worker_ready 1.0' in urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=3).read() else 1)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 6
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+      backend: {condition: service_healthy}
+
+  frontend:
+    <<: *app-hardening
+    build:
+      context: .
+      dockerfile: infrastructure/frontend.Dockerfile
+      args: {APP_VERSION: "${IMAGE_TAG:-local}", VCS_REF: "${VCS_REF:-local}"}
+    image: ${IMAGE_REGISTRY:-codescope}/frontend:${IMAGE_TAG:-local}
+    tmpfs: ["/tmp"]
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:8080"]
+    mem_limit: 64m
+    depends_on:
+      backend: {condition: service_healthy}
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v3.16.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./infrastructure/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    restart: unless-stopped
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-locally}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rabbit-data:
+  prometheus-data:
+  grafana-data:

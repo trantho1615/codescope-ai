@@ -1,0 +1,14 @@
+{
+  "id": "formatting-only",
+  "description": "Comments and whitespace only; no symbol should change.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
