@@ -21,7 +21,7 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 |---|---|
 | `mvn -B verify -Pintegration` | 11 indexer + 17 unit + 17 integration, 0 lỗi |
 | `pytest` (CONTRACT_INTEGRATION=true) | 60 pass, 0 skip, coverage 88.95% |
-| `npm run lint && npm run typecheck && npm test && npm run build` | 6 test pass, build OK |
+| `npm run lint && npm run typecheck && npm test && npm run build` | 10 test pass, build OK |
 | `ruff check` + `ruff format --check` | sạch |
 | `python benchmark/run_benchmark.py` | 14/14 case đúng trạng thái/rule; impact recall 0.89, test recall 0.93, precision 1.00 |
 | `docker compose build` + `up --wait` | 6 dịch vụ healthy |
@@ -30,7 +30,9 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | Profile observability | Prometheus scrape 3/3 target `up`, 6 rule nạp, Grafana có dashboard |
 | Diễn tập `scripts/deploy.sh` với registry cục bộ | deploy A thành công; B hỏng → tự rollback về A, exit 1 |
 
-Không chạy: GitHub Actions trên GitHub; GitHub App thật; LLM thật; kiểm thử UI thủ công bằng trình duyệt; hướng dẫn trên host Linux thuần (chỉ Windows + container Linux).
+Cập nhật 09/12/2026: CI đã chạy trên GitHub (6 check xanh), deploy development thành công trên self-hosted runner (26 smoke check, tag `development-last-good`), UI đã kiểm bằng trình duyệt trên môi trường development.
+
+Chưa chạy: deploy production; GitHub App thật; LLM thật; hướng dẫn trên host Linux thuần (runner chạy trong WSL2).
 
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
