@@ -18,3 +18,4 @@ coverage.xml
 htmlcov/
 deploy/*.env
 !docs/operations/evidence/*.log
+*.tsbuildinfo
