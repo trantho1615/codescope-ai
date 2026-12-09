@@ -17,7 +17,7 @@ export function Repositories() {
           ) : (
             <table>
               <thead>
-                <tr><th>Repository</th><th>Default branch</th><th>Pull requests</th></tr>
+                <tr><th>Repository</th><th>Default branch</th><th className="num">Pull requests</th></tr>
               </thead>
               <tbody>
                 {page.items.map((r) => (
@@ -46,7 +46,7 @@ export function PullRequests({ repoId }: { repoId: string }) {
         {(page) => (
           <table>
             <thead>
-              <tr><th>#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
+              <tr><th className="num">#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
             </thead>
             <tbody>
               {page.items.map((pr) => (
@@ -55,7 +55,7 @@ export function PullRequests({ repoId }: { repoId: string }) {
                   <td><Link to={`/pulls/${pr.id}`}>{pr.title}</Link></td>
                   <td><code>{shortSha(pr.headSha)}</code></td>
                   <td>{pr.latestRun ? <RunStatusText status={pr.latestRun.status} /> : "—"}</td>
-                  <td>{pr.latestRun && <RiskScore score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} />}</td>
+                  <td>{pr.latestRun ? <RiskScore score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} /> : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -91,7 +91,7 @@ export function PullRequest({ prId }: { prId: string }) {
           <h3>Runs (newest first)</h3>
           <table>
             <thead>
-              <tr><th>Run</th><th>Head</th><th>Status</th><th>Risk</th><th>Attempt</th><th>Created</th></tr>
+              <tr><th>Run</th><th>Head</th><th>Status</th><th>Risk</th><th className="num">Attempt</th><th>Created</th></tr>
             </thead>
             <tbody>
               {pr.runs.map((run) => (

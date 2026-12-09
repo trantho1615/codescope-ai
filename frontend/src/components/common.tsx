@@ -76,7 +76,7 @@ export function RiskScore({
 }) {
   if (score === null || level === null) {
     return (
-      <span className="risk-none" title="Not scored (failed or still running)">
+      <span className="risk-none" title="Not scored: the run is queued, running, failed or was superseded">
         —
       </span>
     );
