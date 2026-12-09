@@ -49,5 +49,6 @@ Mỗi case = index head (JVM khởi động mới) + phân tích, trên máy ph�
 
 ```bash
 mvn -B -q -pl java-indexer package -DskipTests
-python benchmark/run_benchmark.py          # in bảng, ghi benchmark/results/latest.json
+python benchmark/run_benchmark.py          # in bảng, ghi benchmark/results/local.json (không commit)
+python benchmark/run_benchmark.py --out benchmark/results/latest.json   # chỉ khi cập nhật bằng chứng
 ```

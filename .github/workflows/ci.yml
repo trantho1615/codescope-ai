@@ -1,9 +1,9 @@
 name: CI
 
+# PR-only: the ruleset requires branches to be up to date, so the PR run already tested the exact
+# merge result. A push run after merging would duplicate ~15 min of work without gating the deploy.
 on:
   pull_request:
-    branches: [develop, main]
-  push:
     branches: [develop, main]
   workflow_dispatch:
 

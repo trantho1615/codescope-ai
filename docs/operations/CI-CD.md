@@ -14,6 +14,8 @@ Vì tag `<env>-last-good` và image đều gắn với commit SHA nên giữ mer
 
 ## Bước 2 — CI trên mỗi PR (`.github/workflows/ci.yml`)
 
+CI chỉ chạy cho PR (và chạy tay), không chạy lại khi push vào `develop`/`main`: vì ruleset bắt buộc nhánh PR phải cập nhật theo nhánh đích, lần chạy trên PR đã kiểm tra đúng nội dung commit merge, nên chạy lại sau merge chỉ tốn thêm ~15 phút mà không chặn được deploy.
+
 | Job (tên = required check) | Làm gì | Vì sao |
 |---|---|---|
 | PR validation | tiêu đề Conventional Commit, không file > 5 MB, không conflict marker, không file `.env`/`.pem` | chặn lỗi rẻ trước khi tốn phút chạy test |

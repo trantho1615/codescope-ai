@@ -105,7 +105,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--jar", default=str(ROOT / "java-indexer/target/java-indexer.jar"))
     parser.add_argument("--java", default="java")
-    parser.add_argument("--out", default=str(ROOT / "benchmark/results/latest.json"))
+    parser.add_argument(
+        "--out",
+        default=str(ROOT / "benchmark/results/local.json"),
+        help="results/latest.json is the committed evidence; pass it explicitly to refresh it",
+    )
     args = parser.parse_args()
     write_manifest()
     limits = AnalysisLimits()

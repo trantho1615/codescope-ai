@@ -41,19 +41,64 @@ export function Loadable<T>({
   return <>{children(state.data)}</>;
 }
 
-export function StatusPill({ status }: { status: RunStatus | string }) {
-  return <span className={`pill status-${status.toLowerCase()}`}>{status}</span>;
-}
-
-export function SeverityPill({ severity }: { severity: Severity }) {
-  return <span className={`pill sev-${severity.toLowerCase()}`}>{severity}</span>;
-}
-
-export function RiskBadge({ score, level }: { score: number | null; level: string | null }) {
-  if (score === null || level === null) return <span className="pill muted">not scored</span>;
+/** Run status as plain text; colour is reserved for states that need attention. */
+export function RunStatusText({ status }: { status: RunStatus | string }) {
+  const lower = status.toLowerCase();
+  const pending = lower === "queued" || lower === "running";
   return (
-    <span className={`risk risk-${level.toLowerCase()}`} title="Heuristic ranking aid, not a defect probability">
-      {score} <small>{level}</small>
+    <span className={`status status-${lower}`}>
+      {lower}
+      {pending && <span className="status-dots" aria-hidden="true" />}
+    </span>
+  );
+}
+
+/** Severity as small caps text; only HIGH and CRITICAL carry colour. */
+export function SeverityText({ severity }: { severity: Severity }) {
+  return <span className={`severity severity-${severity.toLowerCase()}`}>{severity.toLowerCase()}</span>;
+}
+
+/** Score cut-offs from ADR 0004: LOW < 30 <= MEDIUM < 60 <= HIGH < 80 <= CRITICAL. */
+export const RISK_THRESHOLDS = [30, 60, 80] as const;
+
+/**
+ * Risk as a number on a 0-100 scale with the level thresholds marked, instead of a coloured badge.
+ * `size="lg"` is the run header; the default is a compact table cell.
+ */
+export function RiskScore({
+  score,
+  level,
+  size = "sm",
+}: {
+  score: number | null;
+  level: string | null;
+  size?: "sm" | "lg";
+}) {
+  if (score === null || level === null) {
+    return (
+      <span className="risk-none" title="Not scored: the run is queued, running, failed or was superseded">
+        —
+      </span>
+    );
+  }
+  const width = size === "lg" ? 160 : 56;
+  const height = size === "lg" ? 6 : 4;
+  const x = (value: number) => (value / 100) * width;
+  return (
+    <span
+      className={`risk-score risk-${size} level-${level.toLowerCase()}`}
+      title={`${score}/100, ${level}. Heuristic ranking aid, not a defect probability.`}
+    >
+      <span className="risk-num">{score}</span>
+      {size === "lg" && <span className="risk-max">/100</span>}
+      <svg className="risk-gauge" width={width} height={height + 4} aria-hidden="true">
+        <rect x={0} y={2} width={width} height={height} className="gauge-track" />
+        <rect x={0} y={2} width={x(score)} height={height} className="gauge-fill" />
+        {RISK_THRESHOLDS.map((t) => (
+          <line key={t} x1={x(t)} x2={x(t)} y1={0} y2={height + 4} className="gauge-tick" />
+        ))}
+      </svg>
+      <span className="risk-level">{level.toLowerCase()}</span>
     </span>
   );
 }
