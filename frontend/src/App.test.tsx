@@ -46,7 +46,8 @@ describe("run report", () => {
     expect(screen.getByText(/Incomplete score/)).toHaveTextContent("testExecution");
     expect(screen.getByText(/historical run/)).toBeInTheDocument();
     expect(screen.getByText("HYPOTHESIS")).toBeInTheDocument();
-    expect(screen.getByText("SKIPPED")).toBeInTheDocument();
+    expect(screen.getByText("skipped")).toBeInTheDocument();
+    expect(screen.getByTitle(/33\/100, MEDIUM/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "false positive" }));
     await waitFor(() => expect(calls.some((c) => c.url.endsWith(`/findings/${FINDING}/feedback`))).toBe(true));
     const post = calls.find((c) => c.init?.method === "POST")!;

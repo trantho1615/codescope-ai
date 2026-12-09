@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, type Finding } from "../api";
-import { SeverityPill } from "./common";
+import { SeverityText } from "./common";
 
 const DECISIONS = ["TRUE_POSITIVE", "FALSE_POSITIVE", "NEEDS_REVIEW"] as const;
 
@@ -22,7 +22,7 @@ function FindingCard({ finding, onFeedback }: { finding: Finding; onFeedback: ()
   return (
     <article className="card finding">
       <header>
-        <SeverityPill severity={finding.severity} />
+        <SeverityText severity={finding.severity} />
         <h4>{finding.title}</h4>
       </header>
       <p className="meta">
