@@ -19,7 +19,7 @@ code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-si
 table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); background: #fafafa; }
-td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 button { border: 1px solid var(--border); background: var(--card); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
 button:hover { border-color: var(--accent); }
 button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -28,18 +28,6 @@ button.link { border: none; background: none; color: var(--accent); }
 .gate { max-width: 480px; margin: 48px auto; display: flex; flex-direction: column; gap: 12px; }
 .gate input { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid var(--border); border-radius: 6px; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
-.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: #eef2f7; }
-.status-completed { background: #dcfce7; color: var(--low); }
-.status-partial { background: #fef3c7; color: var(--medium); }
-.status-failed { background: #fee2e2; color: var(--critical); }
-.status-running, .status-queued { background: #dbeafe; color: var(--accent); }
-.status-superseded { background: #f3f4f6; color: var(--muted); }
-.sev-info { background: #f3f4f6; } .sev-low { background: #dcfce7; color: var(--low); }
-.sev-medium { background: #fef3c7; color: var(--medium); } .sev-high { background: #ffedd5; color: var(--high); }
-.sev-critical { background: #fee2e2; color: var(--critical); }
-.risk { font-size: 1.6rem; font-weight: 700; padding: 6px 14px; border-radius: 8px; border: 2px solid currentColor; white-space: nowrap; }
-.risk small { font-size: 0.8rem; }
-.risk-low { color: var(--low); } .risk-medium { color: var(--medium); } .risk-high { color: var(--high); } .risk-critical { color: var(--critical); }
 .run-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .components { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
 .component { display: grid; grid-template-columns: 180px 1fr 50px; gap: 12px; align-items: center; }
@@ -65,3 +53,44 @@ button.link { border: none; background: none; color: var(--accent); }
 .legend { font-size: 0.8rem; }
 .tests { list-style: none; padding: 0; }
 .tests li { padding: 4px 0; }
+/* Risk components: a high value means more risk, so avoid the browser's "good" green. */
+.component meter { appearance: none; height: 10px; }
+.component meter::-webkit-meter-bar { background: #eef2f7; border: none; border-radius: 5px; }
+.component meter::-webkit-meter-optimum-value,
+.component meter::-webkit-meter-suboptimum-value,
+.component meter::-webkit-meter-even-less-good-value { background: #64748b; border-radius: 5px; }
+.component meter::-moz-meter-bar { background: #64748b; }
+
+/* Run status: plain text, colour only where it needs attention. */
+.status { font-size: 0.85rem; color: var(--text); white-space: nowrap; }
+.status-partial { color: var(--medium); font-weight: 600; }
+.status-failed { color: var(--critical); font-weight: 600; }
+.status-superseded { color: var(--muted); }
+.status-queued, .status-running { color: var(--muted); }
+.status-dots::after { content: "…"; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .status-dots::after { animation: none; } }
+
+/* Severity: small caps text. */
+.severity { font-size: 0.75rem; font-variant: small-caps; letter-spacing: 0.04em; font-weight: 600; color: var(--muted); }
+.severity-high { color: var(--high); }
+.severity-critical { color: var(--critical); }
+.test-status { font-size: 0.8rem; color: var(--muted); display: inline-block; min-width: 4.5em; }
+
+/* Risk: number + 0-100 gauge with threshold ticks + level word. */
+.risk-score { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.risk-num { font-weight: 600; min-width: 2ch; text-align: right; }
+.risk-max { color: var(--muted); margin-left: -6px; }
+.risk-level { font-size: 0.75rem; color: var(--muted); }
+.risk-none { color: var(--muted); }
+.gauge-track { fill: #e5e7eb; }
+.gauge-fill { fill: #475569; }
+.gauge-tick { stroke: var(--card); stroke-width: 1.5; }
+.level-high .gauge-fill { fill: var(--high); }
+.level-critical .gauge-fill { fill: var(--critical); }
+.level-high .risk-level { color: var(--high); font-weight: 600; }
+.level-critical .risk-level { color: var(--critical); font-weight: 600; }
+.risk-lg { flex-wrap: wrap; gap: 10px; }
+.risk-lg .risk-num { font-size: 2rem; line-height: 1; }
+.risk-lg .risk-max { font-size: 1rem; }
+.risk-lg .risk-level { font-size: 0.9rem; }

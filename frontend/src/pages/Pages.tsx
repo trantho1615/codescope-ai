@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { Findings } from "../components/Findings";
 import { ImpactGraph } from "../components/ImpactGraph";
-import { Loadable, RiskBadge, RiskComponents, shortSha, StatusPill, useAsync } from "../components/common";
+import { Loadable, RiskComponents, RiskScore, RunStatusText, shortSha, useAsync } from "../components/common";
 import { Link, navigate } from "../router";
 
 export function Repositories() {
@@ -17,7 +17,7 @@ export function Repositories() {
           ) : (
             <table>
               <thead>
-                <tr><th>Repository</th><th>Default branch</th><th>Pull requests</th></tr>
+                <tr><th>Repository</th><th>Default branch</th><th className="num">Pull requests</th></tr>
               </thead>
               <tbody>
                 {page.items.map((r) => (
@@ -46,7 +46,7 @@ export function PullRequests({ repoId }: { repoId: string }) {
         {(page) => (
           <table>
             <thead>
-              <tr><th>#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
+              <tr><th className="num">#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
             </thead>
             <tbody>
               {page.items.map((pr) => (
@@ -54,8 +54,8 @@ export function PullRequests({ repoId }: { repoId: string }) {
                   <td className="num">{pr.number}</td>
                   <td><Link to={`/pulls/${pr.id}`}>{pr.title}</Link></td>
                   <td><code>{shortSha(pr.headSha)}</code></td>
-                  <td>{pr.latestRun ? <StatusPill status={pr.latestRun.status} /> : "—"}</td>
-                  <td>{pr.latestRun && <RiskBadge score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} />}</td>
+                  <td>{pr.latestRun ? <RunStatusText status={pr.latestRun.status} /> : "—"}</td>
+                  <td>{pr.latestRun ? <RiskScore score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} /> : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -91,15 +91,15 @@ export function PullRequest({ prId }: { prId: string }) {
           <h3>Runs (newest first)</h3>
           <table>
             <thead>
-              <tr><th>Run</th><th>Head</th><th>Status</th><th>Risk</th><th>Attempt</th><th>Created</th></tr>
+              <tr><th>Run</th><th>Head</th><th>Status</th><th>Risk</th><th className="num">Attempt</th><th>Created</th></tr>
             </thead>
             <tbody>
               {pr.runs.map((run) => (
                 <tr key={run.id}>
                   <td><Link to={`/runs/${run.id}`}>{run.id.slice(0, 8)}</Link>{run.id === pr.latestRunId && " (latest)"}</td>
                   <td><code>{shortSha(run.headSha)}</code></td>
-                  <td><StatusPill status={run.status} /></td>
-                  <td><RiskBadge score={run.riskScore} level={run.riskLevel} /></td>
+                  <td><RunStatusText status={run.status} /></td>
+                  <td><RiskScore score={run.riskScore} level={run.riskLevel} /></td>
                   <td className="num">{run.attempt}</td>
                   <td>{new Date(run.createdAt).toLocaleString()}</td>
                 </tr>
@@ -127,13 +127,13 @@ export function RunReport({ runId }: { runId: string }) {
             <div>
               <h2>Analysis run <code>{r.id.slice(0, 8)}</code></h2>
               <p className="meta">
-                <StatusPill status={r.status} /> {r.executionMode} · attempt {r.attempt} · base{" "}
+                <RunStatusText status={r.status} /> {r.executionMode} · attempt {r.attempt} · base{" "}
                 <code>{shortSha(r.baseSha)}</code> → head <code>{shortSha(r.headSha)}</code>
                 {!r.latest && <span className="warn"> · historical run (a newer run exists)</span>}
               </p>
               {r.errorCode && <p className="error">Error: {r.errorCode}</p>}
             </div>
-            <RiskBadge score={r.risk?.score ?? null} level={r.risk?.level ?? null} />
+            <RiskScore score={r.risk?.score ?? null} level={r.risk?.level ?? null} size="lg" />
           </div>
           {(r.status === "QUEUED" || r.status === "RUNNING") && (
             <p className="muted">
@@ -179,7 +179,7 @@ export function RunReport({ runId }: { runId: string }) {
                 <ul className="tests">
                   {data.tests.map((t) => (
                     <li key={t.testIdentifier}>
-                      <span className="pill muted">{t.status}</span> <code>{t.testIdentifier}</code>
+                      <span className="test-status">{t.status.toLowerCase()}</span> <code>{t.testIdentifier}</code>
                     </li>
                   ))}
                   {data.tests.length === 0 && <li className="muted">No related test was discovered.</li>}

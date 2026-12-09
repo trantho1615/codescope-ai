@@ -9,7 +9,8 @@
 
 ```bash
 mvn -B -q -pl java-indexer package -DskipTests
-python benchmark/run_benchmark.py          # prints baselines A vs B, writes results/latest.json
+python benchmark/run_benchmark.py          # prints baselines A vs B, writes results/local.json (ignored)
+python benchmark/run_benchmark.py --out benchmark/results/latest.json   # refresh the committed evidence
 ```
 
 The runner exits non-zero if any case has the wrong status or misses a required rule. Results and caveats:
