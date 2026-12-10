@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codescope.local/contracts/analysis-result-v1.schema.json",
+  "title": "AnalysisResultV1",
+  "description": "Worker -> backend, POST /internal/v1/analyses/{runId}/result. The backend persists it atomically. Risk is a heuristic score, never a calibrated probability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "status", "analysisVersion", "risk", "summary", "changes", "nodes", "edges", "findings", "tests", "llmInvocations", "warnings"],
+  "$defs": {
+    "key": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "path": {"type": ["string", "null"], "maxLength": 1000},
+    "line": {"type": ["integer", "null"], "minimum": 1},
+    "text": {"type": "string", "maxLength": 4000},
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidenceType", "sourceRef", "payload"],
+      "properties": {
+        "evidenceType": {"enum": ["DIFF", "GRAPH_PATH", "STATIC_RULE", "TEST_RESULT", "LLM_RATIONALE"]},
+        "sourceRef": {"type": "string", "maxLength": 2000},
+        "payload": {"type": "object"}
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "eventId": {"type": "string", "format": "uuid"},
+    "status": {"enum": ["COMPLETED", "PARTIAL", "FAILED"]},
+    "errorCode": {"type": ["string", "null"], "pattern": "^[A-Z0-9_]{1,100}$"},
+    "analysisVersion": {"type": "string", "maxLength": 60},
+    "risk": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["score", "level", "scoringVersion", "complete", "missing", "components"],
+          "properties": {
+            "score": {"type": "integer", "minimum": 0, "maximum": 100},
+            "level": {"enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]},
+            "scoringVersion": {"type": "string", "maxLength": 40},
+            "complete": {"type": "boolean"},
+            "missing": {"type": "array", "maxItems": 10, "items": {"type": "string", "maxLength": 60}},
+            "components": {
+              "type": "object", "additionalProperties": false,
+              "required": ["impact", "complexity", "testRisk", "staticSeverity"],
+              "properties": {
+                "impact": {"type": "number", "minimum": 0, "maximum": 1},
+                "complexity": {"type": "number", "minimum": 0, "maximum": 1},
+                "testRisk": {"type": "number", "minimum": 0, "maximum": 1},
+                "staticSeverity": {"type": "number", "minimum": 0, "maximum": 1}
+              }
+            }
+          }
+        }
+      ]
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["changedSymbols", "potentiallyImpactedSymbols", "impactedEntrypoints", "relatedTests", "unresolvedReferences", "unparsedFiles", "truncated", "durationMs"],
+      "properties": {
+        "changedSymbols": {"type": "integer", "minimum": 0},
+        "potentiallyImpactedSymbols": {"type": "integer", "minimum": 0},
+        "impactedEntrypoints": {"type": "integer", "minimum": 0},
+        "relatedTests": {"type": "integer", "minimum": 0},
+        "unresolvedReferences": {"type": "integer", "minimum": 0},
+        "unparsedFiles": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
+        "durationMs": {"type": "integer", "minimum": 0}
+      }
+    },
+    "changes": {
+      "type": "array", "maxItems": 5000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["filePath", "changeType", "symbolKey", "symbolType", "oldSignature", "newSignature", "startLine", "endLine", "resolutionStatus"],
+        "properties": {
+          "filePath": {"type": "string", "minLength": 1, "maxLength": 1000},
+          "changeType": {"enum": ["ADD", "MODIFY", "DELETE", "RENAME"]},
+          "symbolKey": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/key"}]},
+          "symbolType": {"enum": [null, "CLASS", "METHOD", "CONSTRUCTOR"]},
+          "oldSignature": {"type": ["string", "null"], "maxLength": 4000},
+          "newSignature": {"type": ["string", "null"], "maxLength": 4000},
+          "startLine": {"$ref": "#/$defs/line"},
+          "endLine": {"$ref": "#/$defs/line"},
+          "resolutionStatus": {"enum": ["RESOLVED", "UNRESOLVED", "UNPARSED"]}
+        }
+      }
+    },
+    "nodes": {
+      "type": "array", "maxItems": 5000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["symbolKey", "nodeType", "filePath", "metadata"],
+        "properties": {
+          "symbolKey": {"$ref": "#/$defs/key"},
+          "nodeType": {"enum": ["METHOD", "CLASS", "ENTRYPOINT", "TEST"]},
+          "filePath": {"type": "string", "maxLength": 1000},
+          "metadata": {"type": "object"}
+        }
+      }
+    },
+    "edges": {
+      "type": "array", "maxItems": 20000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["source", "target", "edgeType", "resolutionStatus", "metadata"],
+        "properties": {
+          "source": {"$ref": "#/$defs/key"},
+          "target": {"$ref": "#/$defs/key"},
+          "edgeType": {"enum": ["CALLS", "CONTAINS", "TESTS", "DEPENDS_ON"]},
+          "resolutionStatus": {"enum": ["RESOLVED", "POSSIBLE"]},
+          "metadata": {"type": "object"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array", "maxItems": 200,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ruleId", "title", "description", "severity", "confidenceLabel", "verificationStatus", "filePath", "lineStart", "lineEnd", "source", "evidence"],
+        "properties": {
+          "ruleId": {"type": ["string", "null"], "maxLength": 60},
+          "title": {"type": "string", "minLength": 1, "maxLength": 300},
+          "description": {"$ref": "#/$defs/text"},
+          "severity": {"enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"]},
+          "confidenceLabel": {"enum": ["LOW", "MEDIUM", "HIGH"]},
+          "verificationStatus": {"enum": ["HYPOTHESIS", "STATIC_SUPPORTED", "TEST_SUPPORTED", "DISPROVED", "UNKNOWN"]},
+          "filePath": {"$ref": "#/$defs/path"},
+          "lineStart": {"$ref": "#/$defs/line"},
+          "lineEnd": {"$ref": "#/$defs/line"},
+          "source": {"enum": ["RULE", "LLM", "COMBINED"]},
+          "evidence": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "#/$defs/evidence"}}
+        }
+      }
+    },
+    "tests": {
+      "type": "array", "maxItems": 2000,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["testIdentifier", "status", "reason", "selectedBecause"],
+        "properties": {
+          "testIdentifier": {"$ref": "#/$defs/key"},
+          "status": {"enum": ["PASS", "FAIL", "ERROR", "TIMEOUT", "SKIPPED"]},
+          "reason": {"type": "string", "maxLength": 300},
+          "selectedBecause": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/key"}}
+        }
+      }
+    },
+    "llmInvocations": {
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["provider", "modelId", "promptVersion", "inputTokens", "outputTokens", "latencyMs", "status", "estimatedCostUsd"],
+        "properties": {
+          "provider": {"type": "string", "maxLength": 40},
+          "modelId": {"type": "string", "maxLength": 100},
+          "promptVersion": {"type": "string", "maxLength": 40},
+          "inputTokens": {"type": ["integer", "null"], "minimum": 0},
+          "outputTokens": {"type": ["integer", "null"], "minimum": 0},
+          "latencyMs": {"type": "integer", "minimum": 0},
+          "status": {"enum": ["SUCCEEDED", "FAILED", "REJECTED_OUTPUT", "SKIPPED"]},
+          "estimatedCostUsd": {"type": ["number", "null"], "minimum": 0}
+        }
+      }
+    },
+    "warnings": {"type": "array", "maxItems": 100, "items": {"type": "string", "maxLength": 200}}
+  }
+}

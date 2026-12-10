@@ -1,0 +1,269 @@
+{
+  "analysisVersion": "codescope-analysis-0.2.0",
+  "changes": [
+    {
+      "changeType": "MODIFY",
+      "endLine": 17,
+      "filePath": "src/main/java/com/acme/orders/pricing/DiscountPolicy.java",
+      "newSignature": "public BigDecimal apply(BigDecimal, String)",
+      "oldSignature": "public BigDecimal apply(BigDecimal, String)",
+      "resolutionStatus": "RESOLVED",
+      "startLine": 12,
+      "symbolKey": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+      "symbolType": "METHOD"
+    }
+  ],
+  "edges": [
+    {
+      "edgeType": "CALLS",
+      "metadata": {
+        "via": "call"
+      },
+      "resolutionStatus": "RESOLVED",
+      "source": "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "target": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+    },
+    {
+      "edgeType": "TESTS",
+      "metadata": {
+        "via": "call"
+      },
+      "resolutionStatus": "RESOLVED",
+      "source": "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()",
+      "target": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+    },
+    {
+      "edgeType": "CALLS",
+      "metadata": {
+        "via": "call"
+      },
+      "resolutionStatus": "RESOLVED",
+      "source": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+      "target": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+    },
+    {
+      "edgeType": "TESTS",
+      "metadata": {
+        "via": "call"
+      },
+      "resolutionStatus": "RESOLVED",
+      "source": "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()",
+      "target": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)"
+    },
+    {
+      "edgeType": "CALLS",
+      "metadata": {
+        "via": "override"
+      },
+      "resolutionStatus": "POSSIBLE",
+      "source": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)",
+      "target": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)"
+    }
+  ],
+  "errorCode": null,
+  "eventId": "11111111-1111-4111-8111-111111111111",
+  "findings": [
+    {
+      "confidenceLabel": "MEDIUM",
+      "description": "HTTP endpoint POST /orders is reachable from changed code (depth 3, possible path). Reachability does not prove a behavioural change.",
+      "evidence": [
+        {
+          "evidenceType": "GRAPH_PATH",
+          "payload": {
+            "depth": 3,
+            "edges": [
+              {
+                "resolution": "RESOLVED",
+                "source": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+                "target": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+                "via": "call"
+              },
+              {
+                "resolution": "POSSIBLE",
+                "source": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)",
+                "target": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+                "via": "override"
+              },
+              {
+                "resolution": "RESOLVED",
+                "source": "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+                "target": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)",
+                "via": "call"
+              }
+            ],
+            "path": [
+              "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+              "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+              "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)",
+              "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+            ]
+          },
+          "sourceRef": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String) <- com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List) <- com.acme.orders.service.OrderService#place(java.lang.String,java.util.List) <- com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+        }
+      ],
+      "filePath": "src/main/java/com/acme/orders/api/OrderController.java",
+      "lineEnd": 31,
+      "lineStart": 28,
+      "ruleId": "ENTRYPOINT_IMPACTED",
+      "severity": "MEDIUM",
+      "source": "RULE",
+      "title": "Endpoint potentially affected: POST /orders",
+      "verificationStatus": "HYPOTHESIS"
+    }
+  ],
+  "llmInvocations": [],
+  "nodes": [
+    {
+      "filePath": "src/main/java/com/acme/orders/pricing/DiscountPolicy.java",
+      "metadata": {
+        "changeType": "MODIFY",
+        "depth": 0,
+        "endLine": 17,
+        "entrypoint": null,
+        "kind": "METHOD",
+        "parent": null,
+        "resolution": "RESOLVED",
+        "signature": "public BigDecimal apply(BigDecimal, String)",
+        "startLine": 12,
+        "visibility": "PUBLIC"
+      },
+      "nodeType": "METHOD",
+      "symbolKey": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+    },
+    {
+      "filePath": "src/test/java/com/acme/orders/pricing/DiscountPolicyTest.java",
+      "metadata": {
+        "changeType": null,
+        "depth": 1,
+        "endLine": 13,
+        "entrypoint": null,
+        "kind": "METHOD",
+        "parent": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+        "resolution": "RESOLVED",
+        "signature": " void discountsLoyalCustomers()",
+        "startLine": 9,
+        "visibility": "PACKAGE"
+      },
+      "nodeType": "TEST",
+      "symbolKey": "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()"
+    },
+    {
+      "filePath": "src/main/java/com/acme/orders/service/DefaultOrderService.java",
+      "metadata": {
+        "changeType": null,
+        "depth": 1,
+        "endLine": 33,
+        "entrypoint": null,
+        "kind": "METHOD",
+        "parent": "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+        "resolution": "RESOLVED",
+        "signature": "public Order place(String, List<Line>)",
+        "startLine": 28,
+        "visibility": "PUBLIC"
+      },
+      "nodeType": "METHOD",
+      "symbolKey": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)"
+    },
+    {
+      "filePath": "src/test/java/com/acme/orders/service/DefaultOrderServiceTest.java",
+      "metadata": {
+        "changeType": null,
+        "depth": 2,
+        "endLine": 20,
+        "entrypoint": null,
+        "kind": "METHOD",
+        "parent": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+        "resolution": "RESOLVED",
+        "signature": " void placesOrder()",
+        "startLine": 14,
+        "visibility": "PACKAGE"
+      },
+      "nodeType": "TEST",
+      "symbolKey": "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    },
+    {
+      "filePath": "src/main/java/com/acme/orders/service/OrderService.java",
+      "metadata": {
+        "changeType": null,
+        "depth": 2,
+        "endLine": 11,
+        "entrypoint": null,
+        "kind": "METHOD",
+        "parent": "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+        "resolution": "POSSIBLE",
+        "signature": " abstract Order place(String, List<Line>)",
+        "startLine": 11,
+        "visibility": "PUBLIC"
+      },
+      "nodeType": "METHOD",
+      "symbolKey": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+    },
+    {
+      "filePath": "src/main/java/com/acme/orders/api/OrderController.java",
+      "metadata": {
+        "changeType": null,
+        "depth": 3,
+        "endLine": 31,
+        "entrypoint": {
+          "certain": true,
+          "httpMethod": "POST",
+          "path": "/orders"
+        },
+        "kind": "METHOD",
+        "parent": "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)",
+        "resolution": "POSSIBLE",
+        "signature": "public Order create(CreateOrder)",
+        "startLine": 28,
+        "visibility": "PUBLIC"
+      },
+      "nodeType": "ENTRYPOINT",
+      "symbolKey": "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+    }
+  ],
+  "risk": {
+    "complete": false,
+    "components": {
+      "complexity": 0.0667,
+      "impact": 0.3,
+      "staticSeverity": 0.5,
+      "testRisk": 0.5
+    },
+    "level": "MEDIUM",
+    "missing": [
+      "testExecution"
+    ],
+    "score": 33,
+    "scoringVersion": "heuristic-v1"
+  },
+  "schemaVersion": 1,
+  "status": "COMPLETED",
+  "summary": {
+    "changedSymbols": 1,
+    "durationMs": 0,
+    "impactedEntrypoints": 1,
+    "potentiallyImpactedSymbols": 3,
+    "relatedTests": 2,
+    "truncated": false,
+    "unparsedFiles": 0,
+    "unresolvedReferences": 0
+  },
+  "tests": [
+    {
+      "reason": "Not executed: test execution is disabled until an isolated runner is configured.",
+      "selectedBecause": [
+        "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+      ],
+      "status": "SKIPPED",
+      "testIdentifier": "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()"
+    },
+    {
+      "reason": "Not executed: test execution is disabled until an isolated runner is configured.",
+      "selectedBecause": [
+        "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+      ],
+      "status": "SKIPPED",
+      "testIdentifier": "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    }
+  ],
+  "warnings": []
+}

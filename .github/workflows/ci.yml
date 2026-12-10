@@ -1,0 +1,313 @@
+name: CI
+
+# PR-only: the ruleset requires branches to be up to date, so the PR run already tested the exact
+# merge result. A push run after merging would duplicate ~15 min of work without gating the deploy.
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Throwaway CI-only credentials for disposable services; never used anywhere else.
+  POSTGRES_PASSWORD: ci-only-database-password-123456
+  RABBITMQ_PASSWORD: ci-only-broker-password-123456
+  GITHUB_WEBHOOK_SECRET: ci-only-webhook-secret-123456
+  DEV_API_TOKEN: ci-only-read-api-token-123456
+  WORKER_TOKEN: ci-only-worker-token-123456789
+  ALLOWED_GITHUB_PAIRS: "1001:2001"
+  LOCAL_DEV_ENABLED: "true"
+
+jobs:
+  pr-validation:
+    name: PR validation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conventional Commit PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,100}$'
+          if ! printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "::error::PR title must follow Conventional Commits, e.g. 'feat(indexer): resolve overloads'"
+            exit 1
+          fi
+      - name: No large files, conflict markers or committed secrets files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD)
+          status=0
+          for f in $changed; do
+            [ -f "$f" ] || continue
+            size=$(stat -c%s "$f")
+            if [ "$size" -gt 5242880 ]; then echo "::error file=$f::file larger than 5 MB"; status=1; fi
+            if grep -nE '^(<<<<<<<|>>>>>>>)( |$)' "$f" >/dev/null 2>&1; then echo "::error file=$f::conflict marker"; status=1; fi
+            case "$f" in
+              .env|*/.env|*.pem|*.key|*id_rsa*) echo "::error file=$f::secret-like file must not be committed"; status=1 ;;
+            esac
+          done
+          exit $status
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: analyzer/requirements-dev.lock
+      - name: Python (ruff lint + format)
+        run: |
+          python -m pip install ruff==0.17.5
+          ruff check analyzer benchmark scripts
+          ruff format --check analyzer benchmark/run_benchmark.py scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend (eslint + tsc)
+        working-directory: frontend
+        run: |
+          npm ci --no-fund --no-audit
+          npm run lint
+          npm run typecheck
+      - name: Dockerfiles (hadolint)
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          recursive: true
+          dockerfile: "infrastructure/*.Dockerfile"
+          failure-threshold: error
+      - name: Compose and JSON contracts are valid
+        run: |
+          docker compose config --quiet
+          docker compose --profile observability config --quiet
+          for f in contracts/*.json contracts/examples/*.json; do python -m json.tool "$f" >/dev/null; done
+
+  test-java:
+    name: Java tests (unit + integration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: codescope
+          POSTGRES_USER: codescope
+          POSTGRES_PASSWORD: ci-only-database-password-123456
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U codescope" --health-interval 5s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4.4.1-management
+        env:
+          RABBITMQ_DEFAULT_USER: codescope
+          RABBITMQ_DEFAULT_PASS: ci-only-broker-password-123456
+        ports: ["5672:5672"]
+        options: --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Prepare isolated test vhost
+        run: |
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl add_vhost codescope-it
+          docker exec ${{ job.services.rabbitmq.id }} rabbitmqctl set_permissions -p codescope-it codescope '.*' '.*' '.*'
+      - name: mvn verify -Pintegration
+        run: mvn -B -ntp verify -Pintegration
+      - name: Test summary
+        if: always()
+        run: python3 scripts/ci/junit_summary.py "Java" backend/target/surefire-reports backend/target/failsafe-reports java-indexer/target/surefire-reports >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: java-test-reports
+          path: |
+            backend/target/surefire-reports
+            backend/target/failsafe-reports
+            java-indexer/target/surefire-reports
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-build-outputs
+          path: |
+            java-indexer/target/java-indexer.jar
+            backend/target/contract-samples
+          retention-days: 3
+
+  test-python:
+    name: Python tests, contracts and benchmark
+    needs: test-java
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: analyzer/requirements-dev.lock
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: java-build-outputs
+      - name: Install analyzer
+        run: |
+          python -m pip install -r analyzer/requirements-dev.lock
+          python -m pip install --no-deps -e analyzer
+      - name: Benchmark (writes the fixture manifest, fails on status/finding regressions)
+        run: |
+          python benchmark/run_benchmark.py --out benchmark/results/ci.json | tee benchmark-output.txt
+          { echo '### Benchmark (baselines A vs B, depth 3)'; echo '```'; head -6 benchmark-output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: pytest (unit + real indexer + Java-produced contract), coverage gate 80%
+        working-directory: analyzer
+        env:
+          CONTRACT_INTEGRATION: "true"
+        run: python -m pytest -q --cov=app --cov-report=term --cov-report=xml:coverage.xml --cov-fail-under=80 --junitxml=pytest.xml
+      - name: Contract example is reproducible
+        run: |
+          python scripts/generate_contract_examples.py
+          git diff --exit-code contracts/examples/ || { echo "::error::Regenerate contracts/examples (python scripts/generate_contract_examples.py)"; exit 1; }
+      - name: Test summary
+        if: always()
+        run: python3 scripts/ci/junit_summary.py "Python" analyzer/pytest.xml >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: python-reports
+          path: |
+            analyzer/pytest.xml
+            analyzer/coverage.xml
+            benchmark/results/ci.json
+          retention-days: 14
+
+  test-frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: |
+          npm ci --no-fund --no-audit
+          npm test
+          npm run build
+
+  images-e2e:
+    name: Images, scan and end-to-end
+    needs: [lint, test-python, test-frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build images
+        env:
+          IMAGE_TAG: ci-${{ github.sha }}
+          VCS_REF: ${{ github.sha }}
+        run: docker compose build
+      - name: Vulnerability scan backend (fail on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
+          image-ref: codescope/backend:ci-${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Vulnerability scan analyzer (fail on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
+          image-ref: codescope/analyzer:ci-${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Vulnerability scan frontend (fail on fixable CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          # Vulnerabilities only: secret scanning of third-party packages flags SDK docstrings (false
+          # positives); repository secrets are scanned by security.yml (fs scan).
+          scanners: vuln
+          image-ref: codescope/frontend:ci-${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: SBOM (backend)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: codescope/backend:ci-${{ github.sha }}
+          format: spdx-json
+          artifact-name: sbom-backend.spdx.json
+      - name: Start stack from the built images
+        env:
+          IMAGE_TAG: ci-${{ github.sha }}
+        run: docker compose up -d --no-build --wait --wait-timeout 300
+      - name: End-to-end smoke (signed webhook -> worker -> Java indexer -> report -> UI) incl. broker outage
+        env:
+          IMAGE_TAG: ci-${{ github.sha }}
+        run: |
+          python -m pip install httpx==0.28.1
+          python scripts/smoke.py --broker-outage | tee smoke.txt
+          { echo '### End-to-end smoke'; echo '```'; tail -3 smoke.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect logs
+        if: always()
+        env:
+          IMAGE_TAG: ci-${{ github.sha }}
+        run: docker compose logs --no-color --timestamps > compose-logs.txt 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-logs
+          path: compose-logs.txt
+          retention-days: 14
+      - name: Tear down
+        if: always()
+        env:
+          IMAGE_TAG: ci-${{ github.sha }}
+        run: docker compose down -v

@@ -1,0 +1,25 @@
+{
+  "id": "discount-body-change",
+  "description": "Discount rate changed inside a public method.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)",
+      "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+    ],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+    ],
+    "tests": [
+      "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()",
+      "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

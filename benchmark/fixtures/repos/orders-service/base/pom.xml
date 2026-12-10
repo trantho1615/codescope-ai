@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Owned benchmark fixture. It is indexed statically and never built or executed by CodeScope. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.acme</groupId>
+  <artifactId>orders-service</artifactId>
+  <version>1.0.0</version>
+</project>

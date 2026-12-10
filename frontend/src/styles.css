@@ -1,0 +1,96 @@
+:root {
+  --bg: #f6f7f9; --card: #fff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; --accent: #2563eb;
+  --low: #15803d; --medium: #b45309; --high: #c2410c; --critical: #b91c1c;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.85em; word-break: break-all; }
+.app { max-width: 1200px; margin: 0 auto; padding: 0 16px 48px; }
+.top { display: flex; gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.brand { font-weight: 700; font-size: 1.2rem; color: var(--text); }
+.top .link { margin-left: auto; }
+.muted { color: var(--muted); }
+.error { color: var(--critical); }
+.warn { color: var(--medium); }
+.meta { color: var(--muted); font-size: 0.9rem; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); background: #fafafa; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+button { border: 1px solid var(--border); background: var(--card); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+button:hover { border-color: var(--accent); }
+button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.link { border: none; background: none; color: var(--accent); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.gate { max-width: 480px; margin: 48px auto; display: flex; flex-direction: column; gap: 12px; }
+.gate input { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid var(--border); border-radius: 6px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.run-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.components { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+.component { display: grid; grid-template-columns: 180px 1fr 50px; gap: 12px; align-items: center; }
+.component meter { width: 100%; }
+.limitations { background: #fffbeb; border-left: 3px solid var(--medium); padding: 8px 12px; }
+.finding header { display: flex; gap: 8px; align-items: center; }
+.finding h4 { margin: 0; }
+.finding footer { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.description { white-space: pre-wrap; }
+.verify { font-weight: 600; }
+.verify-hypothesis { color: var(--medium); } .verify-static_supported { color: var(--low); } .verify-unknown { color: var(--muted); }
+.evidence pre { background: #f8fafc; padding: 8px; overflow: auto; max-height: 240px; font-size: 0.8rem; }
+.graph-scroll { overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.node rect { fill: #f8fafc; stroke: #94a3b8; }
+.node rect.changed { fill: #fee2e2; stroke: var(--critical); }
+.node rect.possible { stroke-dasharray: 4 3; }
+.node-entrypoint rect { stroke: var(--accent); stroke-width: 2; }
+.node-test rect { fill: #ecfdf5; }
+.node text { font-size: 11px; fill: var(--text); }
+.node text.sub { fill: var(--muted); font-size: 10px; }
+.edge { stroke: #64748b; stroke-width: 1.2; }
+.edge.possible { stroke-dasharray: 5 4; }
+.legend { font-size: 0.8rem; }
+.tests { list-style: none; padding: 0; }
+.tests li { padding: 4px 0; }
+/* Risk components: a high value means more risk, so avoid the browser's "good" green. */
+.component meter { appearance: none; height: 10px; }
+.component meter::-webkit-meter-bar { background: #eef2f7; border: none; border-radius: 5px; }
+.component meter::-webkit-meter-optimum-value,
+.component meter::-webkit-meter-suboptimum-value,
+.component meter::-webkit-meter-even-less-good-value { background: #64748b; border-radius: 5px; }
+.component meter::-moz-meter-bar { background: #64748b; }
+
+/* Run status: plain text, colour only where it needs attention. */
+.status { font-size: 0.85rem; color: var(--text); white-space: nowrap; }
+.status-partial { color: var(--medium); font-weight: 600; }
+.status-failed { color: var(--critical); font-weight: 600; }
+.status-superseded { color: var(--muted); }
+.status-queued, .status-running { color: var(--muted); }
+.status-dots::after { content: "…"; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .status-dots::after { animation: none; } }
+
+/* Severity: small caps text. */
+.severity { font-size: 0.75rem; font-variant: small-caps; letter-spacing: 0.04em; font-weight: 600; color: var(--muted); }
+.severity-high { color: var(--high); }
+.severity-critical { color: var(--critical); }
+.test-status { font-size: 0.8rem; color: var(--muted); display: inline-block; min-width: 4.5em; }
+
+/* Risk: number + 0-100 gauge with threshold ticks + level word. */
+.risk-score { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.risk-num { font-weight: 600; min-width: 2ch; text-align: right; }
+.risk-max { color: var(--muted); margin-left: -6px; }
+.risk-level { font-size: 0.75rem; color: var(--muted); }
+.risk-none { color: var(--muted); }
+.gauge-track { fill: #e5e7eb; }
+.gauge-fill { fill: #475569; }
+.gauge-tick { stroke: var(--card); stroke-width: 1.5; }
+.level-high .gauge-fill { fill: var(--high); }
+.level-critical .gauge-fill { fill: var(--critical); }
+.level-high .risk-level { color: var(--high); font-weight: 600; }
+.level-critical .risk-level { color: var(--critical); font-weight: 600; }
+.risk-lg { flex-wrap: wrap; gap: 10px; }
+.risk-lg .risk-num { font-size: 2rem; line-height: 1; }
+.risk-lg .risk-max { font-size: 1rem; }
+.risk-lg .risk-level { font-size: 0.9rem; }

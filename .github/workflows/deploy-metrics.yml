@@ -1,0 +1,49 @@
+name: Deployment metrics
+
+# Recomputes deployment success rate, frequency and recovery time after every Deploy run and weekly.
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner: context.repo.owner, repo: context.repo.repo, workflow_id: 'deploy.yml', per_page: 100,
+            });
+            const finished = runs.filter(r => r.status === 'completed' && ['success', 'failure'].includes(r.conclusion));
+            const envOf = r => (r.display_title.match(/Deploy (\w+)/) || [])[1] || 'unknown';
+            const minutes = ms => Math.round(ms / 60000);
+            let out = '## Deployment metrics\n\n| Environment | Deployments | Success rate | Failures | Last 30 days | Mean time to recover |\n|---|---:|---:|---:|---:|---:|\n';
+            for (const env of ['development', 'production']) {
+              const list = finished.filter(r => envOf(r) === env).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+              if (!list.length) { out += `| ${env} | 0 | – | – | – | – |\n`; continue; }
+              const ok = list.filter(r => r.conclusion === 'success').length;
+              const recent = list.filter(r => Date.now() - new Date(r.created_at) < 30 * 864e5).length;
+              const recoveries = [];
+              list.forEach((r, i) => {
+                if (r.conclusion !== 'failure' || (i > 0 && list[i - 1].conclusion === 'failure')) return;
+                const next = list.slice(i + 1).find(x => x.conclusion === 'success');
+                if (next) recoveries.push(new Date(next.updated_at) - new Date(r.updated_at));
+              });
+              const mttr = recoveries.length ? `${minutes(recoveries.reduce((a, b) => a + b, 0) / recoveries.length)} min` : '–';
+              out += `| ${env} | ${list.length} | ${(100 * ok / list.length).toFixed(1)}% | ${list.length - ok} | ${recent} | ${mttr} |\n`;
+            }
+            out += '\n### Last 20 deployments\n\n| When (UTC) | Environment | Result | Commit | Run |\n|---|---|---|---|---|\n';
+            for (const r of finished.slice(0, 20)) {
+              out += `| ${r.created_at.replace('T', ' ').slice(0, 16)} | ${envOf(r)} | ${r.conclusion === 'success' ? '✅' : '❌'} | \`${r.head_sha.slice(0, 8)}\` | [#${r.run_number}](${r.html_url}) |\n`;
+            }
+            await core.summary.addRaw(out).write();
