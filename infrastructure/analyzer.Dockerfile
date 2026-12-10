@@ -6,11 +6,11 @@ COPY backend/pom.xml backend/pom.xml
 COPY java-indexer ./java-indexer
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl java-indexer package -DskipTests
 
-FROM python:3.13.18-slim-trixie AS deps
+FROM python:3.15.0-slim-trixie AS deps
 COPY analyzer/requirements.lock /tmp/requirements.lock
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.lock
 
-FROM python:3.13.18-slim-trixie
+FROM python:3.15.0-slim-trixie
 ARG APP_VERSION=dev
 ARG VCS_REF=unknown
 LABEL org.opencontainers.image.title="codescope-analyzer" \
