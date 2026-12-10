@@ -1,0 +1,22 @@
+{
+  "id": "repository-find-change",
+  "description": "Lookup behaviour changed; reached through an interface; no test covers it.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.repo.OrderRepository#findById(long)"
+    ],
+    "impacted": [
+      "com.acme.orders.api.OrderController#get(long)",
+      "com.acme.orders.service.DefaultOrderService#find(long)",
+      "com.acme.orders.service.OrderService#find(long)"
+    ],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#get(long)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

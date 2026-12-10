@@ -1,0 +1,195 @@
+"""Benchmark: compare baselines on owned, labelled fixture cases.
+
+A: symbol diff + static rules only (no graph; tests by naming convention <Class>Test).
+B: A + reverse call-graph impact (the shipped analyzer).
+C: B + LLM explanation; only run with --llm and a configured provider (costs money, not in CI).
+
+Usage: python benchmark/run_benchmark.py [--jar java-indexer/target/java-indexer.jar] [--out FILE]
+Writes benchmark/manifest.json (commit SHA -> snapshot) as a side effect.
+"""
+
+import argparse
+import json
+import shutil
+import statistics
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "analyzer"))
+
+from app.config import AnalysisLimits  # noqa: E402
+from app.indexing.indexer import run_indexer  # noqa: E402
+from app.indexing.source import apply_overlay, fixture_sha  # noqa: E402
+from app.pipeline import analyze_artifacts  # noqa: E402
+
+CASES = ROOT / "benchmark/cases"
+FIXTURES = ROOT / "benchmark/fixtures"
+METRICS = ("changed", "impacted", "entrypoints", "tests")
+
+
+def write_manifest() -> dict:
+    base = "fixtures/repos/orders-service/base"
+    snapshots = {fixture_sha("orders-service:base"): {"base": base}}
+    for case_dir in sorted(p for p in CASES.iterdir() if p.is_dir()):
+        snapshots[fixture_sha(f"case:{case_dir.name}")] = {"base": base, "case": f"cases/{case_dir.name}"}
+    manifest = {"note": "Synthetic SHAs for owned fixtures; see benchmark/README.md", "snapshots": snapshots}
+    (ROOT / "benchmark/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def predictions_b(result: dict) -> dict:
+    nodes = {n["symbolKey"]: n for n in result["nodes"]}
+    changed = sorted(c["symbolKey"] for c in result["changes"] if c["symbolKey"])
+    impacted = sorted(
+        k
+        for k, n in nodes.items()
+        if n["metadata"]["changeType"] is None
+        and n["nodeType"] in ("METHOD", "ENTRYPOINT", "CLASS")
+        and not n["filePath"].startswith("src/test/")
+    )
+    entry = sorted(k for k, n in nodes.items() if n["nodeType"] == "ENTRYPOINT")
+    tests = sorted(t["testIdentifier"] for t in result["tests"])
+    return {"changed": changed, "impacted": impacted, "entrypoints": entry, "tests": tests}
+
+
+def predictions_a(result: dict, head: dict) -> dict:
+    changed = sorted(c["symbolKey"] for c in result["changes"] if c["symbolKey"])
+    symbols = {s["key"]: s for s in head["symbols"]}
+    entry = sorted(k for k in changed if symbols.get(k, {}).get("entrypoint"))
+    classes = {k.split("#")[0].rsplit(".", 1)[-1] for k in changed}
+    test_classes = {c + "Test" for c in classes}
+    tests = sorted(
+        s["key"]
+        for s in head["symbols"]
+        if s["isTest"] and s["key"].split("#")[0].rsplit(".", 1)[-1] in test_classes
+    )
+    tests = sorted(set(tests) | {k for k in changed if symbols.get(k, {}).get("isTest")})
+    return {"changed": changed, "impacted": [], "entrypoints": entry, "tests": tests}
+
+
+def score(expected: list, predicted: list) -> dict:
+    e, p = set(expected), set(predicted)
+    return {
+        "tp": len(e & p),
+        "fp": len(p - e),
+        "fn": len(e - p),
+        "missed": sorted(e - p),
+        "extra": sorted(p - e),
+    }
+
+
+def totals(rows: list[dict]) -> dict:
+    out = {}
+    for metric in METRICS:
+        tp = sum(r[metric]["tp"] for r in rows)
+        fp = sum(r[metric]["fp"] for r in rows)
+        fn = sum(r[metric]["fn"] for r in rows)
+        precision = tp / (tp + fp) if tp + fp else 1.0
+        recall = tp / (tp + fn) if tp + fn else 1.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        out[metric] = {
+            "precision": round(precision, 3),
+            "recall": round(recall, 3),
+            "f1": round(f1, 3),
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+        }
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--jar", default=str(ROOT / "java-indexer/target/java-indexer.jar"))
+    parser.add_argument("--java", default="java")
+    parser.add_argument(
+        "--out",
+        default=str(ROOT / "benchmark/results/local.json"),
+        help="results/latest.json is the committed evidence; pass it explicitly to refresh it",
+    )
+    args = parser.parse_args()
+    write_manifest()
+    limits = AnalysisLimits()
+    rows_a, rows_b, latencies, cases = [], [], [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        base_dir = work / "base"
+        shutil.copytree(FIXTURES / "repos/orders-service/base", base_dir)
+        base = run_indexer(base_dir, work / "base.json", jar=Path(args.jar), java=args.java)
+        for case_dir in sorted(p for p in CASES.iterdir() if p.is_dir()):
+            case = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+            head_dir = work / case["id"]
+            shutil.copytree(base_dir, head_dir)
+            apply_overlay(case_dir, head_dir)
+            started = time.monotonic()
+            head = run_indexer(head_dir, work / f"{case['id']}.json", jar=Path(args.jar), java=args.java)
+            result = analyze_artifacts(
+                base, head, event_id="00000000-0000-4000-8000-000000000000", limits=limits
+            )
+            latencies.append((time.monotonic() - started) * 1000)
+            expected = case["expected"]
+            b, a = predictions_b(result), predictions_a(result, head)
+            row_b = {m: score(expected[m], b[m]) for m in METRICS}
+            row_a = {m: score(expected[m], a[m]) for m in METRICS}
+            rows_a.append(row_a)
+            rows_b.append(row_b)
+            rules = sorted({f["ruleId"] for f in result["findings"] if f["ruleId"]})
+            status_ok = result["status"] == expected["status"]
+            findings_ok = set(expected["findings"]) <= set(rules)
+            cases.append(
+                {
+                    "id": case["id"],
+                    "status": result["status"],
+                    "statusOk": status_ok,
+                    "expectedFindingsPresent": findings_ok,
+                    "rules": rules,
+                    "risk": result["risk"]["score"],
+                    "level": result["risk"]["level"],
+                    "B": row_b,
+                    "A": row_a,
+                }
+            )
+    report = {
+        "dataset": {
+            "cases": len(cases),
+            "fixture": "orders-service",
+            "labelledBy": "hand-written ground truth",
+        },
+        "config": {"maxDepth": limits.max_depth},
+        "baselines": {"A": totals(rows_a), "B": totals(rows_b), "C": "not run (LLM disabled)"},
+        "latencyMs": {
+            "p50": round(statistics.median(latencies)),
+            "p95": round(sorted(latencies)[max(0, int(len(latencies) * 0.95) - 1)]),
+            "note": "head index + analysis per case, local machine, JVM start included",
+        },
+        "cases": cases,
+    }
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"cases={len(cases)} depth={limits.max_depth}")
+    print(f"{'metric':<12}{'A P/R':>14}{'B P/R':>14}")
+    for metric in METRICS:
+        a, b = report["baselines"]["A"][metric], report["baselines"]["B"][metric]
+        print(
+            f"{metric:<12}{a['precision']:>7.2f}/{a['recall']:<6.2f}"
+            f"{b['precision']:>7.2f}/{b['recall']:<6.2f}"
+        )
+    for c in cases:
+        misses = {m: c["B"][m]["missed"] or None for m in METRICS}
+        extras = {m: c["B"][m]["extra"] or None for m in METRICS}
+        flag = "" if c["statusOk"] and c["expectedFindingsPresent"] else "  <-- status/finding mismatch"
+        print(f"- {c['id']}: {c['status']} risk={c['risk']} {c['level']}{flag}")
+        for m in METRICS:
+            if misses[m] or extras[m]:
+                print(f"    {m}: missed={misses[m]} extra={extras[m]}")
+    print(f"latency p50={report['latencyMs']['p50']}ms p95={report['latencyMs']['p95']}ms")
+    ok = all(c["statusOk"] and c["expectedFindingsPresent"] for c in cases)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

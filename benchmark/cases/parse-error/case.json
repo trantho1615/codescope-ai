@@ -1,0 +1,16 @@
+{
+  "id": "parse-error",
+  "description": "Head contains a syntax error; result must be PARTIAL, not a false deletion.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "PARTIAL",
+    "findings": [
+      "UNPARSED_FILES"
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+"""Symbol-level diff between two index artifacts.
+
+A symbol is MODIFIED when its normalized body hash differs (formatting/comment-only edits do not count),
+ADDED/DELETED when its stable key appears/disappears. Symbols in files that failed to parse in either
+snapshot are excluded and reported as UNPARSED instead of being misread as deletions.
+"""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class SymbolChange:
+    key: str
+    kind: str
+    change_type: str
+    file: str
+    start_line: int | None
+    end_line: int | None
+    old_signature: str | None
+    new_signature: str | None
+    visibility: str
+    is_test: bool
+    test_source: bool
+    key_resolved: bool
+
+
+@dataclass
+class DiffResult:
+    changes: list[SymbolChange] = field(default_factory=list)
+    unparsed_files: list[str] = field(default_factory=list)
+
+    @property
+    def keys(self) -> set[str]:
+        return {c.key for c in self.changes}
+
+    def production_changes(self) -> list[SymbolChange]:
+        return [c for c in self.changes if not c.test_source]
+
+
+def _test_files(artifact: dict) -> set[str]:
+    return {f["path"] for f in artifact["files"] if f["testSource"]}
+
+
+def _unparsed(artifact: dict) -> set[str]:
+    return {f["path"] for f in artifact["files"] if f["status"] != "PARSED"}
+
+
+def loose_key(key: str) -> str:
+    """Key with parameter types reduced to simple names, e.g. a.B#m(a.C) -> a.B#m(C)."""
+    if "#" not in key:
+        return key
+    head, _, params = key.partition("(")
+    simple = [
+        p.rsplit(".", 1)[-1] if not p.endswith("...") else p[:-3].rsplit(".", 1)[-1] + "..."
+        for p in params.rstrip(")").split(",")
+        if p
+    ]
+    return f"{head}({','.join(simple)})"
+
+
+def _reconcile_unresolved(old: dict, new: dict) -> None:
+    """When resolution fails in one snapshot only (e.g. a referenced file stopped parsing), the same
+    declaration gets a source-spelled key. Re-key such one-to-one matches so they are not reported
+    as a deletion plus an addition."""
+    only_old = {k: s for k, s in old.items() if k not in new}
+    only_new = {k: s for k, s in new.items() if k not in old}
+    groups: dict[str, tuple[list, list]] = {}
+    for k in only_old:
+        groups.setdefault(loose_key(k), ([], []))[0].append(k)
+    for k in only_new:
+        groups.setdefault(loose_key(k), ([], []))[1].append(k)
+    for olds, news in groups.values():
+        if len(olds) != 1 or len(news) != 1:
+            continue
+        o, n = old[olds[0]], new[news[0]]
+        if o["keyResolved"] and n["keyResolved"]:
+            continue  # both precise: a genuine signature change
+        canonical = olds[0] if o["keyResolved"] else news[0]
+        old[canonical] = old.pop(olds[0])
+        new[canonical] = new.pop(news[0])
+
+
+def diff_artifacts(base: dict, head: dict) -> DiffResult:
+    unparsed = _unparsed(base) | _unparsed(head)
+    test_files = _test_files(base) | _test_files(head)
+    old = {s["key"]: s for s in base["symbols"] if s["file"] not in unparsed}
+    new = {s["key"]: s for s in head["symbols"] if s["file"] not in unparsed}
+    _reconcile_unresolved(old, new)
+    result = DiffResult(unparsed_files=sorted(unparsed))
+    for key in sorted(old.keys() | new.keys()):
+        before, after = old.get(key), new.get(key)
+        if before and after and before["bodyHash"] == after["bodyHash"]:
+            continue
+        change_type = "MODIFY" if before and after else ("ADD" if after else "DELETE")
+        current = after or before
+        result.changes.append(
+            SymbolChange(
+                key=key,
+                kind=current["kind"],
+                change_type=change_type,
+                file=current["file"],
+                start_line=current["startLine"],
+                end_line=current["endLine"],
+                old_signature=before["signature"] if before else None,
+                new_signature=after["signature"] if after else None,
+                visibility=current["visibility"],
+                is_test=current["isTest"],
+                test_source=current["file"] in test_files,
+                key_resolved=current["keyResolved"],
+            )
+        )
+    return result

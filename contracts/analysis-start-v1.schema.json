@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codescope.local/contracts/analysis-start-v1.schema.json",
+  "title": "AnalysisStartV1",
+  "description": "Response of POST /internal/v1/analyses/{runId}/start (backend -> worker). The token is a short-lived, single-repository, contents:read installation token and must never be logged or persisted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "runId", "status", "source"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "runId": {"type": "string", "format": "uuid"},
+    "status": {"const": "RUNNING"},
+    "source": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {"kind": {"const": "fixture"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "fullName", "token"],
+          "properties": {
+            "kind": {"const": "github"},
+            "fullName": {"type": "string", "pattern": "^(?!\\.\\.?/)[A-Za-z0-9_.-]{1,100}/(?!\\.\\.?$)[A-Za-z0-9_.-]{1,100}$"},
+            "token": {"type": "string", "minLength": 10, "maxLength": 512}
+          }
+        }
+      ]
+    }
+  }
+}

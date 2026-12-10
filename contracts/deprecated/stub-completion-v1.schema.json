@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StubCompletionV1", "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "executionMode"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "eventId": {"type": "string", "format": "uuid"},
+    "executionMode": {"const": "STUB"}
+  }
+}

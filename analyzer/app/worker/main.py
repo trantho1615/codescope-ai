@@ -1,0 +1,254 @@
+"""Analysis worker: consumes AnalysisRequestedV2, claims the run, analyzes, posts AnalysisResultV1.
+
+At-least-once: the message is acknowledged only after the backend durably accepted the result (or
+reported the run as already finished/superseded). Never logs payloads, tokens or exception text.
+"""
+
+import json
+import logging
+import os
+import shutil
+import tempfile
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+import pika
+from jsonschema import ValidationError
+
+from app.config import Settings
+from app.contracts import schemas
+from app.indexing.indexer import IndexerError
+from app.indexing.source import FixtureSourceProvider, GitHubTarballProvider, SourceError
+from app.llm.providers import provider_from_settings
+from app.pipeline import analyze_snapshots, failed_result
+from app.worker import metrics
+
+LOG = logging.getLogger("codescope.worker")
+QUEUE = "codescope.analysis.requested.v2"
+EXCHANGE = "codescope.analysis"
+ROUTING_KEY = "requested.v2"
+MAX_EVENT_BYTES = 16_384
+RETRIES = 3
+
+
+class PermanentError(RuntimeError):
+    """The backend rejected the request in a way retrying cannot fix."""
+
+
+class Skip(RuntimeError):
+    """The run no longer needs work (superseded or already finished)."""
+
+
+def validate_event(body: bytes) -> dict:
+    if len(body) > MAX_EVENT_BYTES:
+        raise ValueError("Event exceeds 16 KiB")
+    event = json.loads(body)
+    schemas.validator(schemas.EVENT).validate(event)
+    return event
+
+
+def declare_topology(channel):
+    channel.exchange_declare(EXCHANGE, exchange_type="direct", durable=True)
+    channel.exchange_declare("codescope.dlx", exchange_type="direct", durable=True)
+    channel.queue_declare("codescope.analysis.dlq", durable=True)
+    channel.queue_bind("codescope.analysis.dlq", "codescope.dlx", "failed")
+    channel.queue_declare(
+        QUEUE,
+        durable=True,
+        arguments={
+            "x-dead-letter-exchange": "codescope.dlx",
+            "x-dead-letter-routing-key": "failed",
+            "x-max-length": 10000,
+            "x-overflow": "reject-publish",
+        },
+    )
+    channel.queue_bind(QUEUE, EXCHANGE, ROUTING_KEY)
+
+
+@dataclass
+class Backend:
+    client: httpx.Client
+    url: str
+    token: str
+    sleep: Callable[[float], None] = time.sleep
+
+    def post(self, path: str, payload: dict, correlation: str) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self.token}", "X-Correlation-ID": correlation}
+        for attempt in range(RETRIES):
+            try:
+                response = self.client.post(f"{self.url}{path}", json=payload, headers=headers)
+                if response.status_code < 500 and response.status_code != 429:
+                    return response
+            except httpx.TransportError:
+                LOG.warning("backend_unavailable path=%s attempt=%d", path.rsplit("/", 1)[-1], attempt + 1)
+            if attempt < RETRIES - 1:
+                self.sleep(2**attempt)
+        raise PermanentError("BACKEND_UNAVAILABLE")
+
+    def start(self, event: dict) -> dict:
+        response = self.post(
+            f"/internal/v1/analyses/{event['runId']}/start",
+            {"schemaVersion": 1, "eventId": event["eventId"]},
+            event["correlationId"],
+        )
+        if response.status_code == 409:
+            raise Skip(_error_code(response))
+        if response.status_code != 200:
+            raise PermanentError(f"START_HTTP_{response.status_code}")
+        start = response.json()
+        schemas.validator(schemas.START).validate(start)
+        return start
+
+    def submit(self, event: dict, result: dict) -> None:
+        response = self.post(f"/internal/v1/analyses/{event['runId']}/result", result, event["correlationId"])
+        if response.status_code == 409:
+            raise Skip(_error_code(response))
+        if response.status_code not in (200, 204):
+            raise PermanentError(f"RESULT_HTTP_{response.status_code}")
+
+
+def _error_code(response: httpx.Response) -> str:
+    try:
+        return str(response.json().get("code", "CONFLICT"))[:60]
+    except ValueError:
+        return "CONFLICT"
+
+
+def make_source(start: dict, settings: Settings, client: httpx.Client):
+    source = start["source"]
+    if source["kind"] == "github":
+        return GitHubTarballProvider(
+            client,
+            source["fullName"],
+            source["token"],
+            max_archive_bytes=settings.limits.archive_max_bytes,
+            max_extracted_bytes=settings.limits.extracted_max_bytes,
+        )
+    if settings.fixture_manifest is None:
+        raise SourceError("FIXTURE_SOURCE_NOT_CONFIGURED")
+    return FixtureSourceProvider(settings.fixture_manifest)
+
+
+def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Client, provider=None) -> dict:
+    settings.work_dir.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="run-", dir=settings.work_dir))
+    try:
+        source = make_source(start, settings, client)
+        base = source.materialize(event["baseSha"], work / "base")
+        head = source.materialize(event["headSha"], work / "head")
+        return analyze_snapshots(
+            base,
+            head,
+            work,
+            event_id=event["eventId"],
+            indexer_jar=settings.indexer_jar,
+            java=settings.java_bin,
+            limits=settings.limits,
+            provider=provider,
+        )
+    except (SourceError, IndexerError) as error:
+        LOG.warning("analysis_failed runId=%s code=%s", event["runId"], error.code)
+        return failed_result(event["eventId"], error.code)
+    except (ValidationError, ValueError, KeyError, OSError) as error:
+        LOG.error("analysis_error runId=%s errorType=%s", event["runId"], type(error).__name__)
+        return failed_result(event["eventId"], "ANALYSIS_ERROR")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]) -> str:
+    """Returns 'ack' or 'dead-letter'. Pure of broker concerns so it is unit-testable."""
+    try:
+        event = validate_event(body)
+    except (ValueError, ValidationError) as error:
+        LOG.warning("event_rejected errorType=%s", type(error).__name__)
+        metrics.EVENTS.labels("rejected").inc()
+        return "dead-letter"
+    run, correlation = event["runId"], event["correlationId"]
+    try:
+        start = backend.start(event)
+        LOG.info(
+            "analysis_started runId=%s correlationId=%s source=%s", run, correlation, start["source"]["kind"]
+        )
+        with metrics.DURATION.time():
+            result = analyze(event, start)
+        backend.submit(event, result)
+    except Skip as skip:
+        LOG.info("analysis_skipped runId=%s correlationId=%s reason=%s", run, correlation, skip)
+        metrics.EVENTS.labels("skipped").inc()
+        return "ack"
+    except (PermanentError, ValidationError, ValueError) as error:
+        LOG.error(
+            "analysis_dead_lettered runId=%s correlationId=%s reason=%s",
+            run,
+            correlation,
+            error if isinstance(error, PermanentError) else type(error).__name__,
+        )
+        metrics.EVENTS.labels("dead_lettered").inc()
+        return "dead-letter"
+    LOG.info("analysis_submitted runId=%s correlationId=%s status=%s", run, correlation, result["status"])
+    metrics.EVENTS.labels(result["status"].lower()).inc()
+    return "ack"
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    settings = Settings.from_env()
+    metrics.serve(settings.metrics_port)
+    provider = provider_from_settings(settings.llm)
+    credentials = pika.PlainCredentials(
+        os.environ.get("RABBITMQ_USERNAME", "codescope"), os.environ["RABBITMQ_PASSWORD"]
+    )
+    params = pika.ConnectionParameters(
+        host=os.environ.get("RABBITMQ_HOST", "localhost"),
+        virtual_host=os.environ.get("RABBITMQ_VHOST", "/"),
+        port=int(os.environ.get("RABBITMQ_PORT", "5672")),
+        credentials=credentials,
+        heartbeat=30,
+        blocked_connection_timeout=10,
+        socket_timeout=5,
+    )
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="analysis")
+    with pika.Connection(params) as connection, httpx.Client(timeout=30, follow_redirects=False) as client:
+        backend = Backend(client, settings.backend_url, settings.worker_token)
+        channel = connection.channel()
+        declare_topology(channel)
+        channel.basic_qos(prefetch_count=1)
+        failed = threading.Event()
+
+        def work(tag, body):
+            metrics.IN_PROGRESS.inc()
+            try:
+                outcome = process(
+                    body, backend, lambda event, start: run_analysis(event, start, settings, client, provider)
+                )
+                if outcome == "ack":
+                    channel.basic_ack(delivery_tag=tag)
+                else:
+                    channel.basic_nack(delivery_tag=tag, requeue=False)
+            except Exception as error:  # noqa: BLE001 - last-resort guard; message is redelivered
+                LOG.error("consumer_failed errorType=%s", type(error).__name__)
+                failed.set()
+            finally:
+                metrics.IN_PROGRESS.dec()
+
+        def consume(ch, method, props, body):
+            # Runs on the IOLoop thread: hand off so heartbeats keep flowing during analysis.
+            executor.submit(work, method.delivery_tag, body)
+
+        channel.basic_consume(QUEUE, on_message_callback=consume, auto_ack=False)
+        metrics.READY.set(1)
+        LOG.info("worker_ready queue=%s llm=%s", QUEUE, settings.llm.provider)
+        while connection.is_open and channel.is_open and not failed.is_set():
+            time.sleep(1)
+        metrics.READY.set(0)
+        raise RuntimeError("Broker connection closed or consumer failed; restart for redelivery")
+
+
+if __name__ == "__main__":
+    main()

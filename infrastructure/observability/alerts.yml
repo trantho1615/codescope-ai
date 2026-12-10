@@ -1,0 +1,37 @@
+# Alert rules are evaluated by Prometheus (visible at /alerts). No Alertmanager is deployed: routing
+# notifications is out of scope for a single-host portfolio deployment (see docs/operations/RUNBOOK.md).
+groups:
+  - name: codescope
+    rules:
+      - alert: BackendDown
+        expr: up{job="backend"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Backend is not scrapeable for 2 minutes"}
+      - alert: WorkerNotConsuming
+        expr: max(codescope_worker_ready) < 1 or absent(codescope_worker_ready)
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "No worker is consuming analysis requests"}
+      - alert: OutboxBacklog
+        expr: codescope_outbox_pending > 20
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Outbox has more than 20 unpublished events for 10 minutes (broker or GitHub down?)"}
+      - alert: AnalysisFailureRateHigh
+        expr: |
+          sum(rate(codescope_worker_events_total{outcome=~"failed|dead_lettered"}[15m]))
+            / clamp_min(sum(rate(codescope_worker_events_total[15m])), 1e-9) > 0.2
+        for: 15m
+        labels: {severity: warning}
+        annotations: {summary: "More than 20% of analyses failed or were dead-lettered in 15 minutes"}
+      - alert: Http5xxRate
+        expr: sum(rate(http_server_requests_seconds_count{job="backend",status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Backend returns 5xx responses"}
+      - alert: DeadLetterQueueNotEmpty
+        expr: sum(rabbitmq_detailed_queue_messages{queue="codescope.analysis.dlq"}) > 0 or sum(rabbitmq_queue_messages{queue="codescope.analysis.dlq"}) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Messages are waiting in the dead-letter queue for operator replay"}

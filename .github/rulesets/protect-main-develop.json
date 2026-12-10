@@ -1,0 +1,30 @@
+{
+  "name": "protect-main-and-develop",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["refs/heads/main", "refs/heads/develop"], "exclude": []}},
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": true,
+      "allowed_merge_methods": ["merge"]
+    }},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": true,
+      "required_status_checks": [
+        {"context": "PR validation"},
+        {"context": "Lint"},
+        {"context": "Java tests (unit + integration)"},
+        {"context": "Python tests, contracts and benchmark"},
+        {"context": "Frontend tests and build"},
+        {"context": "Images, scan and end-to-end"}
+      ]
+    }}
+  ],
+  "bypass_actors": []
+}

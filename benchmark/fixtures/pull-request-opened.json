@@ -1,0 +1,11 @@
+{
+  "action": "opened",
+  "number": 7,
+  "installation": {"id": 1001, "node_id": "fixture-installation-node"},
+  "repository": {"id": 2001, "full_name": "codescope-fixtures/sample", "default_branch": "main", "owner": {"login": "codescope-fixtures"}},
+  "pull_request": {
+    "number": 7, "title": "Owned fixture change", "state": "open",
+    "base": {"sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "repo": {"id": 2001}},
+    "head": {"sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+  }
+}

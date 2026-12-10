@@ -1,0 +1,34 @@
+2026-12-08T02:35:53Z [development] plan: codescope-development -> sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf (last good: a03d0d3c841f3e6059eed1ed2b191311666e1bdf)
+2026-12-08T02:35:54Z [development] pulling localhost:5000/codescope/{backend,analyzer,frontend}:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:35:56Z [development] starting codescope-development with sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:35:58Z [development] smoke test (full) against sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:13Z [development] running images:
+SERVICE        IMAGE                                                                            STATUS
+analyzer-api   localhost:5000/codescope/analyzer:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up About a minute (healthy)
+backend        localhost:5000/codescope/backend:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf    Up About a minute (healthy)
+frontend       localhost:5000/codescope/frontend:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up About a minute (healthy)
+postgres       postgres:18.7                                                                    Up About a minute (healthy)
+rabbitmq       rabbitmq:4.4.1-management                                                        Up About a minute (healthy)
+worker         localhost:5000/codescope/analyzer:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up About a minute (healthy)
+  runs by status: COMPLETED|2
+  runs by status: PARTIAL|1
+2026-12-08T02:36:14Z [development] DEPLOYED sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:20Z [development] plan: codescope-development -> sha-1d37bd8fb2912c697f2141d7c079ac4c3b794f44 (last good: a03d0d3c841f3e6059eed1ed2b191311666e1bdf)
+2026-12-08T02:36:21Z [development] pulling localhost:5000/codescope/{backend,analyzer,frontend}:sha-1d37bd8fb2912c697f2141d7c079ac4c3b794f44
+2026-12-08T02:36:23Z [development] starting codescope-development with sha-1d37bd8fb2912c697f2141d7c079ac4c3b794f44
+2026-12-08T02:36:32Z [development] deployment of sha-1d37bd8fb2912c697f2141d7c079ac4c3b794f44 failed health/smoke verification
+2026-12-08T02:36:32Z [development] ROLLBACK to development-last-good = a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:32Z [development] pulling localhost:5000/codescope/{backend,analyzer,frontend}:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:34Z [development] starting codescope-development with sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:53Z [development] smoke test (full) against sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:56Z [development] rollback healthy on a03d0d3c841f3e6059eed1ed2b191311666e1bdf
+2026-12-08T02:36:56Z [development] running images:
+SERVICE        IMAGE                                                                            STATUS
+analyzer-api   localhost:5000/codescope/analyzer:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up 19 seconds (healthy)
+backend        localhost:5000/codescope/backend:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf    Up 19 seconds (healthy)
+frontend       localhost:5000/codescope/frontend:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up 13 seconds (healthy)
+postgres       postgres:18.7                                                                    Up 2 minutes (healthy)
+rabbitmq       rabbitmq:4.4.1-management                                                        Up 2 minutes (healthy)
+worker         localhost:5000/codescope/analyzer:sha-a03d0d3c841f3e6059eed1ed2b191311666e1bdf   Up 13 seconds (healthy)
+  runs by status: COMPLETED|2
+  runs by status: PARTIAL|1

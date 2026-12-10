@@ -1,0 +1,29 @@
+{
+  "id": "public-signature-change",
+  "description": "Public method gains a parameter; caller and test updated.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+      "com.acme.orders.pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String,boolean)",
+      "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()",
+      "com.acme.orders.service.DefaultOrderService#place(java.lang.String,java.util.List)"
+    ],
+    "impacted": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
+    ],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
+    ],
+    "tests": [
+      "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()",
+      "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    ],
+    "findings": [
+      "PUBLIC_API_SIGNATURE_CHANGED"
+    ],
+    "status": "COMPLETED"
+  }
+}

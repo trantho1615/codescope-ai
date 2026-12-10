@@ -1,0 +1,64 @@
+{
+  "note": "Synthetic SHAs for owned fixtures; see benchmark/README.md",
+  "snapshots": {
+    "4d96a1ed9898f23ffc43bccc45479b86077bb173": {
+      "base": "fixtures/repos/orders-service/base"
+    },
+    "6a6e8062704089765cc3ddc2a8ceaa5fb433d1aa": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/controller-change"
+    },
+    "88398b3b07acd43f20f12ffa27bf71cba4aba2dc": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/discount-body-change"
+    },
+    "b39f8b47363dbeb213457e29526275d4860adb22": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/formatting-only"
+    },
+    "46f4841ca23cde6dbd4a96749a5a39442834fc9b": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/interface-method-added"
+    },
+    "670d19e84b1cb675868c3ceea72c92f3bf375b4c": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/nested-rounding-change"
+    },
+    "eb8efa0455eeede8d4390f3a5dbc81689f9d30b8": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/new-unused-method"
+    },
+    "0a4906ed8450c2aa8e007986a4cb4e1df55d0214": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/next-id-change"
+    },
+    "900a61bb44954f3245114a83906c41ad11cb2a2c": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/overload-specific-change"
+    },
+    "b8d083522869df546fa78b0b9b6f2911ac43e7bd": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/parse-error"
+    },
+    "3ca8c6b99fbfa8cd1a7afb99078eb70ba4aad70d": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/private-helper-change"
+    },
+    "3ec2f30b26e5dc70b03b351460d3d39a68209a5f": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/public-signature-change"
+    },
+    "5c8939bbcdf3054408e20406012e6f6cc833fc57": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/recursive-tiering"
+    },
+    "cf978f1cab9a4685c92380bdd6051f3db08daa3b": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/repository-find-change"
+    },
+    "45bb1e7fe9992c4ba2593c4ec537e067a4d1ffcf": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/test-only-change"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+debug: false
+logging:
+  level:
+    root: INFO
+spring:
+  application:
+    name: codescope-backend
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/codescope}
+    username: ${SPRING_DATASOURCE_USERNAME:codescope}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    enabled: true
+  # Used by the actuator health indicator; publishing uses RabbitTransport with confirms.
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:codescope}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    connection-timeout: 2s
+server:
+  shutdown: graceful
+  tomcat:
+    max-http-form-post-size: 1MB
+  error:
+    include-message: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,rabbit
+  metrics:
+    tags:
+      application: codescope-backend
+      environment: ${DEPLOY_ENVIRONMENT:local}
+  info:
+    env:
+      enabled: true
+info:
+  version: ${APP_VERSION:dev}
+  environment: ${DEPLOY_ENVIRONMENT:local}
+codescope:
+  local-dev-enabled: ${LOCAL_DEV_ENABLED:false}
+  api-token: ${DEV_API_TOKEN}
+  worker-token: ${WORKER_TOKEN}
+  webhook-secret: ${GITHUB_WEBHOOK_SECRET}
+  allowed-github-pairs: ${ALLOWED_GITHUB_PAIRS}
+  outbox-enabled: ${OUTBOX_ENABLED:true}
+  outbox-delay-ms: 1000
+  source-mode: ${SOURCE_MODE:fixture}
+  checks-enabled: ${CHECKS_ENABLED:false}
+  public-ui-url: ${PUBLIC_UI_URL:http://localhost:3000}
+  github:
+    app-id: ${GITHUB_APP_ID:}
+    private-key: ${GITHUB_APP_PRIVATE_KEY:}
+    api-url: ${GITHUB_API_URL:https://api.github.com}
+  rabbit:
+    virtual-host: ${RABBITMQ_VHOST:/}
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:codescope}
+    password: ${RABBITMQ_PASSWORD}

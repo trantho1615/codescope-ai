@@ -1,0 +1,18 @@
+{
+  "id": "controller-change",
+  "description": "Endpoint method itself changed.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.api.OrderController#get(long)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#get(long)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

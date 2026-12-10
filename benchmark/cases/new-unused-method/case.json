@@ -1,0 +1,16 @@
+{
+  "id": "new-unused-method",
+  "description": "New public method without callers.",
+  "base": "repos/orders-service/base",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.pricing.PriceCalculator#tax(java.math.BigDecimal)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
