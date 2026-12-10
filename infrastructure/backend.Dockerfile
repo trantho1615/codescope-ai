@@ -5,7 +5,14 @@ WORKDIR /workspace
 COPY pom.xml ./
 COPY backend/pom.xml backend/pom.xml
 COPY java-indexer/pom.xml java-indexer/pom.xml
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl backend -am dependency:go-offline -DexcludeReactor=true || true
+# .mvn/maven.config makes Maven retry 429/503 from Central with backoff; the loop
+# covers longer throttling windows. A real resolution error still fails below.
+COPY .mvn .mvn
+RUN --mount=type=cache,target=/root/.m2 \
+    for attempt in 1 2 3 4; do \
+      mvn -B -q -pl backend -am dependency:go-offline -DexcludeReactor=true && break; \
+      echo "dependency download failed (attempt ${attempt}), retrying"; sleep $((attempt * 30)); \
+    done
 COPY contracts ./contracts
 COPY backend ./backend
 COPY java-indexer ./java-indexer
