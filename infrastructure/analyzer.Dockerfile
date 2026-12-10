@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM maven:3.9.16-eclipse-temurin-25 AS indexer
+FROM maven:3.10.0-eclipse-temurin-27 AS indexer
 WORKDIR /workspace
 COPY pom.xml ./
 COPY backend/pom.xml backend/pom.xml
