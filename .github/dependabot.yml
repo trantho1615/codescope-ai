@@ -24,8 +24,22 @@ updates:
     commit-message: {prefix: "build"}
     groups:
       frontend-tooling: {patterns: ["eslint*", "@eslint/*", "typescript*", "vite*", "vitest*", "@vitejs/*"]}
+    ignore:
+      # Types must match the Node runtime in the frontend image (Node 24 LTS).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directories: ["/infrastructure"]
     schedule: {interval: weekly}
     target-branch: develop
     commit-message: {prefix: "build"}
+    # Runtimes stay on the versions the project targets (Java 25 LTS, Python 3.13,
+    # Node 24 LTS); moving to a new runtime is a deliberate change with an ADR,
+    # not a weekly bot PR. Patch releases of those runtimes still come through.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "python"
+        versions: [">=3.14"]
+      - dependency-name: "maven"
+        versions: [">=3.10"]
