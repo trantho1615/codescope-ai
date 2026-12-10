@@ -11,7 +11,7 @@ COPY backend ./backend
 COPY java-indexer ./java-indexer
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl backend -am package -DskipTests
 
-FROM eclipse-temurin:25.0.5.1_2-jre-noble
+FROM eclipse-temurin:26.0.2.1_1-jre-noble
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 ARG APP_VERSION=dev
 ARG VCS_REF=unknown
