@@ -72,8 +72,3 @@ All misses come from the depth-3 bound. Reproduce with `python benchmark/run_ben
 See [CI-CD](docs/operations/CI-CD.md), [RUNBOOK](docs/operations/RUNBOOK.md), [TESTING](docs/operations/TESTING.md),
 [ARCHITECTURE](docs/architecture/ARCHITECTURE.md), [ADRs](docs/adr/), [OpenAPI](docs/api/openapi.yaml),
 [SECURITY](docs/security/SECURITY.md), [delivery report](docs/architecture/delivery-report.md).
-
-## AI disclosure
-
-Developed with AI coding assistants (Codex, Claude Code). Design decisions are recorded in ADRs; every claim
-about test results in the docs comes from commands that were actually run.

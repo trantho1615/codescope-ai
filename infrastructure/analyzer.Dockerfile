@@ -3,6 +3,14 @@ FROM maven:3.9.16-eclipse-temurin-25 AS indexer
 WORKDIR /workspace
 COPY pom.xml ./
 COPY backend/pom.xml backend/pom.xml
+COPY java-indexer/pom.xml java-indexer/pom.xml
+# Same 429/503 handling as the backend image (see backend.Dockerfile).
+COPY .mvn .mvn
+RUN --mount=type=cache,target=/root/.m2 \
+    for attempt in 1 2 3 4; do \
+      mvn -B -q -pl java-indexer dependency:go-offline && break; \
+      echo "dependency download failed (attempt ${attempt}), retrying"; sleep $((attempt * 30)); \
+    done
 COPY java-indexer ./java-indexer
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl java-indexer package -DskipTests
 
