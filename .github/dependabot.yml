@@ -28,6 +28,9 @@ updates:
       # Types must match the Node runtime in the frontend image (Node 24 LTS).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint does not support TypeScript 7 yet (npm ci fails with ERESOLVE).
+      - dependency-name: "typescript"
+        versions: [">=7"]
   - package-ecosystem: docker
     directories: ["/infrastructure"]
     schedule: {interval: weekly}
@@ -41,5 +44,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "python"
         versions: [">=3.14"]
+      # The maven build image encodes the JDK in its tag (3.9-eclipse-temurin-26), which
+      # version filters cannot pin; bump it by hand together with the Java runtime.
       - dependency-name: "maven"
-        versions: [">=3.10"]
