@@ -113,7 +113,10 @@ services:
       LLM_ENABLED: ${LLM_ENABLED:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-disabled}
       LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_INPUT_USD_PER_MTOK: ${LLM_INPUT_USD_PER_MTOK:-}
+      LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
       INDEXER_TIMEOUT_SECONDS: ${INDEXER_TIMEOUT_SECONDS:-120}
     tmpfs: ["/tmp:size=1g"]
     mem_limit: 1536m
