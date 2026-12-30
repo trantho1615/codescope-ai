@@ -6,6 +6,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+def _float_or_none(name: str) -> float | None:
+    value = os.environ.get(name, "").strip()
+    return float(value) if value else None
+
+
 def _bool(name: str, default: bool) -> bool:
     value = os.environ.get(name)
     if value is None:
@@ -35,9 +40,13 @@ class LlmSettings:
     enabled: bool = False
     provider: str = "disabled"
     model: str = ""
+    base_url: str = ""
     api_key: str = field(default="", repr=False)
     timeout_s: float = 60.0
     max_output_tokens: int = 2000
+    # Optional USD prices per million tokens, used only to estimate cost in llmInvocations.
+    input_usd_per_mtok: float | None = None
+    output_usd_per_mtok: float | None = None
 
 
 @dataclass(frozen=True)
@@ -71,7 +80,10 @@ class Settings:
                 enabled=llm_enabled,
                 provider=os.environ.get("LLM_PROVIDER", "disabled") if llm_enabled else "disabled",
                 model=os.environ.get("LLM_MODEL", ""),
+                base_url=os.environ.get("LLM_BASE_URL", "").rstrip("/"),
                 api_key=os.environ.get("LLM_API_KEY", ""),
+                input_usd_per_mtok=_float_or_none("LLM_INPUT_USD_PER_MTOK"),
+                output_usd_per_mtok=_float_or_none("LLM_OUTPUT_USD_PER_MTOK"),
             ),
             metrics_port=int(os.environ.get("WORKER_METRICS_PORT", "9100")),
         )
