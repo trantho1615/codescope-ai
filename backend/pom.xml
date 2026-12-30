@@ -6,6 +6,8 @@
   <properties>
     <!-- Overrides the Boot BOM: 5.30.0 has a fixed HIGH CVE (Trivy, Dec 2026). Remove once the BOM catches up. -->
     <rabbit-amqp-client.version>5.38.0</rabbit-amqp-client.version>
+    <!-- Overrides the Boot BOM: Tomcat 11.0.27 has CRITICAL CVE-2026-118028 (fixed in 11.0.29). Remove once the BOM catches up. -->
+    <tomcat.version>11.0.29</tomcat.version>
   </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
