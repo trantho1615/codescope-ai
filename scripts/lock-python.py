@@ -1,4 +1,4 @@
-"""Write analyzer/requirements*.lock from the installed dependency closure. Run inside the project venv
+"""Write analyzer/requirements*.txt from the installed dependency closure. Run inside the project venv
 after changing analyzer/pyproject.toml: python scripts/lock-python.py"""
 
 from importlib import metadata
@@ -27,5 +27,5 @@ def closure(roots: list[str]) -> list[str]:
 
 
 root = Path(__file__).resolve().parents[1] / "analyzer"
-(root / "requirements.lock").write_text("\n".join(closure(RUNTIME)) + "\n", encoding="utf-8")
-(root / "requirements-dev.lock").write_text("\n".join(closure(RUNTIME + DEV)) + "\n", encoding="utf-8")
+(root / "requirements.txt").write_text("\n".join(closure(RUNTIME)) + "\n", encoding="utf-8")
+(root / "requirements-dev.txt").write_text("\n".join(closure(RUNTIME + DEV)) + "\n", encoding="utf-8")
