@@ -4,7 +4,7 @@
   <parent><groupId>ai.codescope</groupId><artifactId>codescope-ai</artifactId><version>0.1.0-SNAPSHOT</version></parent>
   <artifactId>java-indexer</artifactId>
   <properties>
-    <javaparser.version>3.28.2</javaparser.version>
+    <javaparser.version>3.29.0</javaparser.version>
   </properties>
   <dependencyManagement>
     <dependencies>
