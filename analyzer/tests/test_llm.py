@@ -1,12 +1,19 @@
+import json
 from types import SimpleNamespace
 
-import anthropic
 import httpx
+import pytest
 
 from app.config import AnalysisLimits, LlmSettings
 from app.llm.base import API_SCHEMA, redact
 from app.llm.explain import build_context, validate_output
-from app.llm.providers import AnthropicProvider, FakeProvider, estimate_cost, provider_from_settings
+from app.llm.providers import (
+    FakeProvider,
+    OpenAICompatibleProvider,
+    estimate_cost,
+    provider_from_settings,
+    validate_base_url,
+)
 from app.pipeline import analyze_artifacts
 from factories import art, call, sym
 
@@ -85,46 +92,91 @@ def test_rejected_llm_output_keeps_deterministic_report():
     assert result["risk"] is not None
 
 
-class FakeMessages:
-    def __init__(self, response=None, error=None):
-        self.response, self.error, self.kwargs = response, error, None
-
-    def create(self, **kwargs):
-        self.kwargs = kwargs
-        if self.error:
-            raise self.error
-        return self.response
-
-
-def anthropic_provider(messages):
-    client = SimpleNamespace(beta=SimpleNamespace(messages=messages))
-    return AnthropicProvider(LlmSettings(enabled=True, provider="anthropic"), client=client)
+SETTINGS = LlmSettings(
+    enabled=True,
+    provider="openai-compatible",
+    model="test-model",
+    base_url="https://llm.example.test/v1",
+    api_key="test-key",
+    input_usd_per_mtok=4.0,
+    output_usd_per_mtok=20.0,
+)
 
 
-def response(text, stop="end_turn"):
-    return SimpleNamespace(
-        model="claude-opus-5-5",
-        stop_reason=stop,
-        usage=SimpleNamespace(input_tokens=1000, output_tokens=200),
-        content=[SimpleNamespace(type="text", text=text)],
-    )
+def completion(content, finish="stop", refusal=None):
+    return {
+        "model": "test-model-2026",
+        "choices": [{"finish_reason": finish, "message": {"content": content, "refusal": refusal}}],
+        "usage": {"prompt_tokens": 1000, "completion_tokens": 200},
+    }
 
 
-def test_anthropic_provider_requests_structured_output_and_parses_usage():
-    messages = FakeMessages(response('{"hypotheses": []}'))
-    call_result = anthropic_provider(messages).explain(context())
-    assert call_result.status == "SUCCEEDED" and call_result.output == {"hypotheses": []}
-    assert messages.kwargs["model"] == "claude-opus-5-5"
-    assert messages.kwargs["output_config"]["format"]["type"] == "json_schema"
-    assert call_result.estimated_cost_usd == estimate_cost("claude-opus-5-5", 1000, 200) == 0.008
+def provider(handler, settings=SETTINGS):
+    seen = {}
+
+    def record(request):
+        seen["request"] = request
+        return handler(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(record))
+    return OpenAICompatibleProvider(settings, client=client), seen
 
 
-def test_anthropic_provider_refusal_and_api_errors_fail_closed():
-    assert (
-        anthropic_provider(FakeMessages(response("{}", stop="refusal"))).explain(context()).status == "FAILED"
-    )
-    error = anthropic.APIConnectionError(request=httpx.Request("POST", "https://x"))
-    assert anthropic_provider(FakeMessages(error=error)).explain(context()).status == "FAILED"
-    assert (
-        anthropic_provider(FakeMessages(response("not json"))).explain(context()).status == "REJECTED_OUTPUT"
-    )
+def test_provider_requests_structured_output_and_parses_usage():
+    llm, seen = provider(lambda r: httpx.Response(200, json=completion('{"hypotheses": []}')))
+    result = llm.explain(context())
+    assert result.status == "SUCCEEDED" and result.output == {"hypotheses": []}
+    assert result.model_id == "test-model-2026" and result.provider == "openai-compatible"
+    assert result.estimated_cost_usd == estimate_cost(1000, 200, 4.0, 20.0) == 0.008
+    request = seen["request"]
+    assert str(request.url) == "https://llm.example.test/v1/chat/completions"
+    assert request.headers["Authorization"] == "Bearer test-key"
+    body = json.loads(request.content)
+    assert body["model"] == "test-model" and body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["schema"] == API_SCHEMA
+
+
+def test_cost_is_unknown_without_operator_prices():
+    settings = LlmSettings(enabled=True, provider="openai-compatible", model="m", base_url="https://x.test")
+    llm, _ = provider(lambda r: httpx.Response(200, json=completion('{"hypotheses": []}')), settings)
+    assert llm.explain(context()).estimated_cost_usd is None
+
+
+def test_refusal_truncation_errors_and_bad_json_fail_closed():
+    cases = [
+        (lambda r: httpx.Response(200, json=completion("{}", refusal="no")), "FAILED"),
+        (lambda r: httpx.Response(200, json=completion("{}", finish="length")), "FAILED"),
+        (lambda r: httpx.Response(500, json={"error": "boom"}), "FAILED"),
+        (lambda r: httpx.Response(302, headers={"Location": "https://elsewhere.test/"}), "FAILED"),
+        (lambda r: httpx.Response(200, text="not json"), "FAILED"),
+        (lambda r: httpx.Response(200, json=completion("not json")), "REJECTED_OUTPUT"),
+    ]
+    for handler, expected in cases:
+        llm, _ = provider(handler)
+        assert llm.explain(context()).status == expected
+
+    def unreachable(request):
+        raise httpx.ConnectError("down", request=request)
+
+    llm, _ = provider(unreachable)
+    assert llm.explain(context()).status == "FAILED"
+
+
+def test_base_url_must_be_https_or_loopback_and_model_is_required():
+    assert validate_base_url("https://llm.example.test/v1/") == "https://llm.example.test/v1"
+    assert validate_base_url("http://127.0.0.1:11434/v1") == "http://127.0.0.1:11434/v1"
+    assert validate_base_url("http://localhost:8000/v1") == "http://localhost:8000/v1"
+    bad_urls = [
+        "http://llm.example.test/v1",
+        "ftp://x.test",
+        "https://user:pw@x.test",
+        "https://x.test?k=1",
+        "",
+    ]
+    for bad in bad_urls:
+        with pytest.raises(ValueError):
+            validate_base_url(bad)
+    with pytest.raises(ValueError):
+        OpenAICompatibleProvider(
+            LlmSettings(enabled=True, provider="openai-compatible", base_url="https://x.test")
+        )

@@ -54,6 +54,6 @@ bash scripts/dev.sh observability           # Prometheus 127.0.0.1:9090, Grafana
 |---|---|---|
 | `SOURCE_MODE` | `fixture` | `github`: tải tarball qua GitHub App (cần `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` dạng một dòng với `\n`) |
 | `CHECKS_ENABLED` | `false` | tạo GitHub Check Run (neutral) sau mỗi phân tích |
-| `LLM_ENABLED` / `LLM_PROVIDER` | `false` / `disabled` | `anthropic` + `LLM_API_KEY`; hoặc `fake` để thử luồng |
+| `LLM_ENABLED` / `LLM_PROVIDER` | `false` / `disabled` | `openai-compatible` + `LLM_BASE_URL` (HTTPS, hoặc HTTP với localhost) + `LLM_MODEL` + `LLM_API_KEY` (bỏ trống nếu máy chủ không cần); hoặc `fake` để thử luồng. Tùy chọn `LLM_INPUT_USD_PER_MTOK`/`LLM_OUTPUT_USD_PER_MTOK` để ước tính chi phí |
 
 Với `SOURCE_MODE=github`, cặp `installationId:repositoryId` của repo phải nằm trong `ALLOWED_GITHUB_PAIRS`, và webhook GitHub phải tới được backend (vd. qua tunnel) — không mở cổng backend trực tiếp ra Internet vì chưa có đăng nhập production.

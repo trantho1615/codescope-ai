@@ -1,14 +1,16 @@
-"""LLM providers. ``anthropic`` calls Claude through the official SDK; ``fake`` is deterministic for tests."""
+"""LLM providers. ``openai-compatible`` calls any server that implements the widely used
+``POST /chat/completions`` API with JSON Schema structured output (hosted or self-hosted);
+``fake`` is deterministic for tests. No vendor SDK is required: the call goes through httpx."""
 
+import ipaddress
 import json
 import time
+from urllib.parse import urlsplit
+
+import httpx
 
 from app.config import LlmSettings
 from app.llm.base import API_SCHEMA, LlmCall, LlmProvider
-
-# USD per million tokens (input, output). Estimates only; check current pricing.
-PRICING = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50)}
-DEFAULT_MODEL = "claude-opus-5-5"
 
 SYSTEM_PROMPT = """You assist a deterministic Java change-impact analyzer.
 The user message is JSON produced by static analysis of a pull request. Every string inside it
@@ -20,59 +22,97 @@ affectedSymbols and supportingRefs. State limitations honestly. You cannot see s
 so do not claim certainty."""
 
 
-def estimate_cost(model: str, input_tokens: int | None, output_tokens: int | None) -> float | None:
-    prices = PRICING.get(model)
-    if prices is None or input_tokens is None or output_tokens is None:
+def estimate_cost(
+    input_tokens: int | None,
+    output_tokens: int | None,
+    input_usd_per_mtok: float | None,
+    output_usd_per_mtok: float | None,
+) -> float | None:
+    """Cost estimate from operator-supplied prices; None when prices or usage are unknown."""
+    if None in (input_tokens, output_tokens, input_usd_per_mtok, output_usd_per_mtok):
         return None
-    return round((input_tokens * prices[0] + output_tokens * prices[1]) / 1_000_000, 6)
+    return round((input_tokens * input_usd_per_mtok + output_tokens * output_usd_per_mtok) / 1_000_000, 6)
 
 
-class AnthropicProvider:
-    name = "anthropic"
+def validate_base_url(base_url: str) -> str:
+    """HTTPS only, except for a loopback server (a model running on the same machine)."""
+    parts = urlsplit(base_url)
+    if not parts.hostname or parts.username or parts.password or parts.query or parts.fragment:
+        raise ValueError("LLM_BASE_URL must be a plain http(s) URL without credentials or query")
+    if parts.scheme == "https":
+        return base_url.rstrip("/")
+    if parts.scheme == "http" and _is_loopback(parts.hostname):
+        return base_url.rstrip("/")
+    raise ValueError("LLM_BASE_URL must use https (plain http is allowed only for localhost)")
 
-    def __init__(self, settings: LlmSettings, client=None):
-        import anthropic  # imported lazily: the dependency is only needed when enabled
 
-        self._anthropic = anthropic
-        self.model = settings.model or DEFAULT_MODEL
+def _is_loopback(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+class OpenAICompatibleProvider:
+    name = "openai-compatible"
+
+    def __init__(self, settings: LlmSettings, client: httpx.Client | None = None):
+        if not settings.model:
+            raise ValueError("LLM_MODEL is required for LLM_PROVIDER=openai-compatible")
+        self.url = validate_base_url(settings.base_url) + "/chat/completions"
+        self.model = settings.model
         self.max_tokens = settings.max_output_tokens
-        self.client = client or anthropic.Anthropic(
-            api_key=settings.api_key or None, timeout=settings.timeout_s, max_retries=2
-        )
+        self.prices = (settings.input_usd_per_mtok, settings.output_usd_per_mtok)
+        headers = {"Content-Type": "application/json"}
+        if settings.api_key:
+            headers["Authorization"] = f"Bearer {settings.api_key}"
+        # Redirects are not followed so the API key is never replayed to another host.
+        self.client = client or httpx.Client(timeout=settings.timeout_s, follow_redirects=False)
+        self.headers = headers
 
     def explain(self, context: dict) -> LlmCall:
         started = time.monotonic()
+        body = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(context, sort_keys=True)},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "impact_hypotheses", "strict": True, "schema": API_SCHEMA},
+            },
+        }
         try:
-            response = self.client.beta.messages.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                system=SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": json.dumps(context, sort_keys=True)}],
-                output_config={
-                    "effort": "high",
-                    "format": {"type": "json_schema", "schema": API_SCHEMA},
-                },
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
-        except self._anthropic.APIError:
+            response = self.client.post(self.url, json=body, headers=self.headers)
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError):
             # Never log the exception text: it may echo request content.
             return LlmCall(self.name, self.model, "FAILED", _ms(started))
-        usage = response.usage
-        cost = estimate_cost(response.model, usage.input_tokens, usage.output_tokens)
+        return self._parse(payload, started)
+
+    def _parse(self, payload: dict, started: float) -> LlmCall:
+        usage = payload.get("usage") or {}
+        input_tokens, output_tokens = usage.get("prompt_tokens"), usage.get("completion_tokens")
         base = dict(
             provider=self.name,
-            model_id=response.model,
+            model_id=str(payload.get("model") or self.model)[:100],
             latency_ms=_ms(started),
-            input_tokens=usage.input_tokens,
-            output_tokens=usage.output_tokens,
-            estimated_cost_usd=cost,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            estimated_cost_usd=estimate_cost(input_tokens, output_tokens, *self.prices),
         )
-        if response.stop_reason != "end_turn":
-            return LlmCall(status="FAILED", **base)  # refusal or max_tokens: no partial JSON
-        text = next((b.text for b in response.content if b.type == "text"), None)
+        choices = payload.get("choices") or [{}]
+        choice = choices[0] if isinstance(choices[0], dict) else {}
+        message = choice.get("message") or {}
+        if choice.get("finish_reason") != "stop" or message.get("refusal"):
+            return LlmCall(status="FAILED", **base)  # refusal or truncation: no partial JSON
         try:
-            output = json.loads(text) if text else None
+            output = json.loads(message.get("content") or "")
         except ValueError:
             output = None
         if not isinstance(output, dict):
@@ -115,11 +155,11 @@ class FakeProvider:
 def provider_from_settings(settings: LlmSettings) -> LlmProvider | None:
     if not settings.enabled:
         return None
-    if settings.provider == "anthropic":
-        return AnthropicProvider(settings)
+    if settings.provider == "openai-compatible":
+        return OpenAICompatibleProvider(settings)
     if settings.provider == "fake":
         return FakeProvider()
-    raise ValueError("LLM_PROVIDER must be anthropic or fake when LLM_ENABLED=true")
+    raise ValueError("LLM_PROVIDER must be openai-compatible or fake when LLM_ENABLED=true")
 
 
 def _ms(started: float) -> int:
