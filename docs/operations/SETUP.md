@@ -24,7 +24,7 @@ Lần đầu build mất ~5–10 phút. Kết quả mong đợi: 6 container `he
 ## 3. Thử một PR mẫu
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.lock   # Windows: .venv\Scripts\pip
+python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.txt   # Windows: .venv\Scripts\pip
 .venv/bin/python scripts/demo.py discount-body-change
 ```
 
