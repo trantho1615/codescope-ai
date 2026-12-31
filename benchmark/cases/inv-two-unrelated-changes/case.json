@@ -1,0 +1,39 @@
+{
+  "id": "inv-two-unrelated-changes",
+  "description": "Two unrelated changes in one pull request.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.events.LoggingPublisher#format(java.lang.String,java.lang.String)",
+      "com.acme.inventory.util.Quantities#requireNonNegative(int)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#release(java.lang.String)",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.domain.StockItem#add(int)",
+      "com.acme.inventory.events.EventPublisher#publish(java.lang.String,java.lang.String)",
+      "com.acme.inventory.events.LoggingPublisher#publish(java.lang.String,java.lang.String)",
+      "com.acme.inventory.job.RestockJob#run()",
+      "com.acme.inventory.service.DefaultInventoryService#release(java.lang.String)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#release(java.lang.String)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#release(java.lang.String)",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()",
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+      "com.acme.inventory.util.QuantitiesTest#rejectsNegative()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

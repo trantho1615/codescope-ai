@@ -1,0 +1,22 @@
+{
+  "id": "inv-method-removed-test-updated",
+  "description": "Public method removed; its only caller (a test) updated.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.events.LoggingPublisher#entries()",
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()"
+    ],
+    "status": "COMPLETED",
+    "findings": [
+      "PUBLIC_API_SIGNATURE_CHANGED"
+    ]
+  }
+}

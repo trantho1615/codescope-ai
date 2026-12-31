@@ -9,6 +9,7 @@ Writes benchmark/manifest.json (commit SHA -> snapshot) as a side effect.
 """
 
 import argparse
+import dataclasses
 import json
 import shutil
 import statistics
@@ -30,13 +31,31 @@ FIXTURES = ROOT / "benchmark/fixtures"
 METRICS = ("changed", "impacted", "entrypoints", "tests")
 
 
-def write_manifest() -> dict:
-    base = "fixtures/repos/orders-service/base"
-    snapshots = {fixture_sha("orders-service:base"): {"base": base}}
-    for case_dir in sorted(p for p in CASES.iterdir() if p.is_dir()):
-        snapshots[fixture_sha(f"case:{case_dir.name}")] = {"base": base, "case": f"cases/{case_dir.name}"}
+def load_cases() -> list[tuple[Path, dict]]:
+    return [
+        (case_dir, json.loads((case_dir / "case.json").read_text(encoding="utf-8")))
+        for case_dir in sorted(p for p in CASES.iterdir() if p.is_dir())
+    ]
+
+
+def base_label(base: str) -> str:
+    """'repos/orders-service/base' -> 'orders-service:base' (the label behind the synthetic base SHA)."""
+    return base.split("/")[1] + ":base"
+
+
+def write_manifest(cases: list[tuple[Path, dict]]) -> dict:
+    snapshots = {}
+    for base in sorted({case["base"] for _, case in cases}):
+        snapshots[fixture_sha(base_label(base))] = {"base": f"fixtures/{base}"}
+    for case_dir, case in cases:
+        snapshots[fixture_sha(f"case:{case_dir.name}")] = {
+            "base": f"fixtures/{case['base']}",
+            "case": f"cases/{case_dir.name}",
+        }
     manifest = {"note": "Synthetic SHAs for owned fixtures; see benchmark/README.md", "snapshots": snapshots}
-    (ROOT / "benchmark/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "benchmark/manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     return manifest
 
 
@@ -110,17 +129,29 @@ def main() -> int:
         default=str(ROOT / "benchmark/results/local.json"),
         help="results/latest.json is the committed evidence; pass it explicitly to refresh it",
     )
+    parser.add_argument(
+        "--max-depth",
+        type=int,
+        default=AnalysisLimits().max_depth,
+        help="impact depth bound; the shipped default is used unless overridden (sensitivity runs only)",
+    )
     args = parser.parse_args()
-    write_manifest()
-    limits = AnalysisLimits()
+    all_cases = load_cases()
+    write_manifest(all_cases)
+    limits = dataclasses.replace(AnalysisLimits(), max_depth=args.max_depth)
     rows_a, rows_b, latencies, cases = [], [], [], []
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        base_dir = work / "base"
-        shutil.copytree(FIXTURES / "repos/orders-service/base", base_dir)
-        base = run_indexer(base_dir, work / "base.json", jar=Path(args.jar), java=args.java)
-        for case_dir in sorted(p for p in CASES.iterdir() if p.is_dir()):
-            case = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+        bases: dict[str, tuple[Path, dict]] = {}
+        for name in sorted({case["base"] for _, case in all_cases}):
+            base_dir = work / "bases" / name.split("/")[1]
+            shutil.copytree(FIXTURES / name, base_dir)
+            artifact = run_indexer(
+                base_dir, work / f"{name.split('/')[1]}-base.json", jar=Path(args.jar), java=args.java
+            )
+            bases[name] = (base_dir, artifact)
+        for case_dir, case in all_cases:
+            base_dir, base = bases[case["base"]]
             head_dir = work / case["id"]
             shutil.copytree(base_dir, head_dir)
             apply_overlay(case_dir, head_dir)
@@ -142,6 +173,8 @@ def main() -> int:
             cases.append(
                 {
                     "id": case["id"],
+                    "split": case["split"],
+                    "fixture": case["base"].split("/")[1],
                     "status": result["status"],
                     "statusOk": status_ok,
                     "expectedFindingsPresent": findings_ok,
@@ -152,14 +185,23 @@ def main() -> int:
                     "A": row_a,
                 }
             )
+    splits = sorted({c["split"] for c in cases})
     report = {
         "dataset": {
             "cases": len(cases),
-            "fixture": "orders-service",
-            "labelledBy": "hand-written ground truth",
+            "bySplit": {s: sum(c["split"] == s for c in cases) for s in splits},
+            "fixtures": sorted({c["fixture"] for c in cases}),
+            "labelledBy": "hand-written; inventory-service from benchmark/labeling/inventory_labels.py",
         },
         "config": {"maxDepth": limits.max_depth},
         "baselines": {"A": totals(rows_a), "B": totals(rows_b), "C": "not run (LLM disabled)"},
+        "bySplit": {
+            s: {
+                "A": totals([r for r, c in zip(rows_a, cases, strict=True) if c["split"] == s]),
+                "B": totals([r for r, c in zip(rows_b, cases, strict=True) if c["split"] == s]),
+            }
+            for s in splits
+        },
         "latencyMs": {
             "p50": round(statistics.median(latencies)),
             "p95": round(sorted(latencies)[max(0, int(len(latencies) * 0.95) - 1)]),
@@ -169,20 +211,21 @@ def main() -> int:
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"cases={len(cases)} depth={limits.max_depth}")
-    print(f"{'metric':<12}{'A P/R':>14}{'B P/R':>14}")
-    for metric in METRICS:
-        a, b = report["baselines"]["A"][metric], report["baselines"]["B"][metric]
-        print(
-            f"{metric:<12}{a['precision']:>7.2f}/{a['recall']:<6.2f}"
-            f"{b['precision']:>7.2f}/{b['recall']:<6.2f}"
-        )
+    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"cases={len(cases)} {report['dataset']['bySplit']} depth={limits.max_depth}")
+    for name, group in [("all", report["baselines"])] + [(s, report["bySplit"][s]) for s in splits]:
+        print(f"[{name}] {'metric':<12}{'A P/R':>14}{'B P/R':>14}")
+        for metric in METRICS:
+            a, b = group["A"][metric], group["B"][metric]
+            print(
+                f"      {metric:<12}{a['precision']:>7.2f}/{a['recall']:<6.2f}"
+                f"{b['precision']:>7.2f}/{b['recall']:<6.2f}"
+            )
     for c in cases:
         misses = {m: c["B"][m]["missed"] or None for m in METRICS}
         extras = {m: c["B"][m]["extra"] or None for m in METRICS}
         flag = "" if c["statusOk"] and c["expectedFindingsPresent"] else "  <-- status/finding mismatch"
-        print(f"- {c['id']}: {c['status']} risk={c['risk']} {c['level']}{flag}")
+        print(f"- [{c['split']}] {c['id']}: {c['status']} risk={c['risk']} {c['level']}{flag}")
         for m in METRICS:
             if misses[m] or extras[m]:
                 print(f"    {m}: missed={misses[m]} extra={extras[m]}")

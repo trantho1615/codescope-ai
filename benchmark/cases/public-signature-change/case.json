@@ -2,6 +2,7 @@
   "id": "public-signature-change",
   "description": "Public method gains a parameter; caller and test updated.",
   "base": "repos/orders-service/base",
+  "split": "dev",
   "deleted": [],
   "expected": {
     "changed": [

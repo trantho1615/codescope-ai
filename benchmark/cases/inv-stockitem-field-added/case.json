@@ -1,0 +1,17 @@
+{
+  "id": "inv-stockitem-field-added",
+  "description": "New unused field: the class shape changes, behaviour does not.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "inv-standard-limit-change",
+  "description": "Subclass hook of a template method changes; reached through dynamic dispatch.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.policy.StandardPolicy#limit(com.acme.inventory.domain.StockItem)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+      "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "inv-new-unused-class",
+  "description": "New utility class nobody uses.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.util.Percentages",
+      "com.acme.inventory.util.Percentages#<init>()",
+      "com.acme.inventory.util.Percentages#of(int,int)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

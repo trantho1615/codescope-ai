@@ -1,0 +1,25 @@
+{
+  "id": "inv-record-component-added",
+  "description": "Record component added and the only constructor call updated.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.Reservation",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

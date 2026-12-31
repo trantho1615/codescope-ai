@@ -1,0 +1,17 @@
+{
+  "id": "inv-enum-constant-added",
+  "description": "Enum constant added; nothing switches over the enum.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.ReservationStatus"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

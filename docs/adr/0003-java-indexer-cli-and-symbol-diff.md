@@ -24,3 +24,5 @@ Trạng thái: Đã chấp nhận — 08/12/2026
 ## Giới hạn đã biết
 
 Reflection, proxy, DI, annotation meta/composed của Spring, method reference sang thư viện, đổi tên (RENAME) symbol chưa được nhận diện. Thư viện ngoài không có trên classpath nên lời gọi vào thư viện được đếm `externalCalls`, không tạo cạnh.
+
+Đọc/ghi field không tạo cạnh: đổi một hằng số hay giá trị khởi tạo field chỉ làm khóa class thay đổi, các method đọc field đó không được coi là bị tác động (benchmark `inv-restock-target-constant`, 31/12/2026). Cần cạnh `READS_FIELD` trước khi có thể khẳng định tác động của thay đổi dữ liệu.

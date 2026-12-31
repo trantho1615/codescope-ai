@@ -2,6 +2,7 @@
   "id": "next-id-change",
   "description": "Shared helper used by a service and a batch job.",
   "base": "repos/orders-service/base",
+  "split": "dev",
   "deleted": [],
   "expected": {
     "changed": [

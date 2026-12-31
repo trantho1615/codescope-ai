@@ -1,0 +1,20 @@
+{
+  "id": "inv-new-test-added",
+  "description": "New test class for existing code.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItemTest",
+      "com.acme.inventory.domain.StockItemTest#takeReducesOnHand()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.domain.StockItemTest#takeReducesOnHand()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

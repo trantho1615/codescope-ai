@@ -2,6 +2,7 @@
   "id": "repository-find-change",
   "description": "Lookup behaviour changed; reached through an interface; no test covers it.",
   "base": "repos/orders-service/base",
+  "split": "dev",
   "deleted": [],
   "expected": {
     "changed": [

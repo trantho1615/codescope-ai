@@ -1,0 +1,23 @@
+{
+  "id": "inv-restock-run-change",
+  "description": "Job logic changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.job.RestockJob#run()"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

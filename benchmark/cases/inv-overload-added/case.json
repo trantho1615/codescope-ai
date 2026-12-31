@@ -1,0 +1,17 @@
+{
+  "id": "inv-overload-added",
+  "description": "New overload delegating to the existing method; the original must not be marked.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem#take(int,java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

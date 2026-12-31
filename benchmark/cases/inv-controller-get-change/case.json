@@ -1,0 +1,21 @@
+{
+  "id": "inv-controller-get-change",
+  "description": "GET endpoint body changes; no test reaches the controller.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.api.StockController#available(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#available(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

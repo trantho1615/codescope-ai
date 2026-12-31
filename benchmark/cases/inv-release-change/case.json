@@ -1,0 +1,24 @@
+{
+  "id": "inv-release-change",
+  "description": "Release path changes; no test reaches it.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.service.DefaultInventoryService#release(java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.StockController#release(java.lang.String)",
+      "com.acme.inventory.service.InventoryService#release(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#release(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

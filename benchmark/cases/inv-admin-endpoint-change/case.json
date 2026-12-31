@@ -1,0 +1,21 @@
+{
+  "id": "inv-admin-endpoint-change",
+  "description": "POST endpoint body changes; no test covers it.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

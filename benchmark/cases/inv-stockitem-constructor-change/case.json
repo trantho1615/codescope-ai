@@ -1,0 +1,21 @@
+{
+  "id": "inv-stockitem-constructor-change",
+  "description": "Domain constructor validates input; constructed only in tests.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem#<init>(java.lang.String,int,int)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+      "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

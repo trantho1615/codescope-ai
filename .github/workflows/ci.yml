@@ -78,7 +78,7 @@ jobs:
         run: |
           python -m pip install ruff==0.17.5
           ruff check analyzer benchmark scripts
-          ruff format --check analyzer benchmark/run_benchmark.py scripts
+          ruff format --check analyzer benchmark/run_benchmark.py benchmark/labeling scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -182,10 +182,15 @@ jobs:
         run: |
           python -m pip install -r analyzer/requirements-dev.txt
           python -m pip install --no-deps -e analyzer
+      - name: Benchmark labels match their hand-written model
+        run: |
+          python benchmark/labeling/inventory_labels.py
+          git diff --exit-code benchmark/cases/ || { echo "::error::Run python benchmark/labeling/inventory_labels.py and commit the cases"; exit 1; }
       - name: Benchmark (writes the fixture manifest, fails on status/finding regressions)
         run: |
           python benchmark/run_benchmark.py --out benchmark/results/ci.json | tee benchmark-output.txt
-          { echo '### Benchmark (baselines A vs B, depth 3)'; echo '```'; head -6 benchmark-output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          git diff --exit-code benchmark/manifest.json || { echo "::error::Run python benchmark/run_benchmark.py and commit benchmark/manifest.json"; exit 1; }
+          { echo '### Benchmark (baselines A vs B, depth 3: all, dev, holdout)'; echo '```'; head -16 benchmark-output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: pytest (unit + real indexer + Java-produced contract), coverage gate 80%
         working-directory: analyzer
         env:

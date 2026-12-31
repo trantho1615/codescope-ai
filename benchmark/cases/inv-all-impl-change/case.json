@@ -1,0 +1,25 @@
+{
+  "id": "inv-all-impl-change",
+  "description": "Repository listing used only by the restock job changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.repo.InMemoryStockRepository#all()"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.job.RestockJob#run()",
+      "com.acme.inventory.repo.StockRepository#all()"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

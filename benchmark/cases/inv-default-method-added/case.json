@@ -1,0 +1,17 @@
+{
+  "id": "inv-default-method-added",
+  "description": "Default method added to an interface; implementors are not broken.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.repo.StockRepository#exists(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
