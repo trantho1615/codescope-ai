@@ -76,6 +76,8 @@ class JavaIndexerTest {
         // Record construction is not resolvable at member level by the solver: a TYPE_LEVEL class edge is used.
         assertTrue(hasCall(PKG + "service.DefaultOrderService#place(java.lang.String,java.util.List)",
                 PKG + "domain.Order", "TYPE_LEVEL"));
+        // Implicit record accessors have no symbol either, so they also become TYPE_LEVEL class edges.
+        assertTrue(hasCall(PKG + "repo.OrderRepository#save(" + PKG + "domain.Order)", PKG + "domain.Order", "TYPE_LEVEL"));
         assertTrue(base.calls().stream().filter(c -> c.status().equals("RESOLVED"))
                 .allMatch(c -> symbols.containsKey(c.callee())));
         assertTrue(base.stats().externalCalls() > 0);

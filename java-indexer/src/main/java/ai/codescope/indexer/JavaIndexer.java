@@ -313,9 +313,11 @@ public final class JavaIndexer {
         List<IndexArtifact.Call> result = new ArrayList<>();
         for (IndexArtifact.Call call : state.calls) {
             if (call.callee() != null && !state.symbols.containsKey(call.callee())) {
-                // Implicit default constructors and records' canonical constructors belong to the class symbol.
+                // Implicit members (default constructors, records' canonical constructors and accessors) have no
+                // symbol of their own, so the edge goes to the class. It is TYPE_LEVEL either way: whether the solver
+                // resolved the implicit member or only the type, the graph cannot claim member-level precision.
                 call = new IndexArtifact.Call(call.caller(), SymbolKeys.className(call.callee()), call.status(),
-                        call.name(), call.argCount(), call.line(), call.reason());
+                        call.name(), call.argCount(), call.line(), call.reason() == null ? "TYPE_LEVEL" : call.reason());
             }
             result.add(call);
         }

@@ -22,7 +22,7 @@ Requires Docker (Desktop with WSL2 on Windows). No API keys.
 ```bash
 cp .env.example .env            # replace every placeholder with a random 24+ char value
 docker compose up -d --build --wait
-python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.lock
+python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.txt
 .venv/bin/python scripts/demo.py discount-body-change    # prints the report URL
 .venv/bin/python scripts/smoke.py --broker-outage         # 29 end-to-end checks
 ```
