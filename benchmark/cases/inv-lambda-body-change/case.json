@@ -1,0 +1,24 @@
+{
+  "id": "inv-lambda-body-change",
+  "description": "Method reference replaced by a lambda in a service method.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.service.DefaultInventoryService#available(java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.StockController#available(java.lang.String)",
+      "com.acme.inventory.service.InventoryService#available(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#available(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "inv-method-renamed",
+  "description": "Public method renamed; its test updated.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.events.LoggingPublisher#entries()",
+      "com.acme.inventory.events.LoggingPublisher#events()",
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()"
+    ],
+    "status": "COMPLETED",
+    "findings": [
+      "PUBLIC_API_SIGNATURE_CHANGED"
+    ]
+  }
+}

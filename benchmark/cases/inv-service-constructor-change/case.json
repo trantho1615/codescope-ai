@@ -1,0 +1,20 @@
+{
+  "id": "inv-service-constructor-change",
+  "description": "Service constructor adds a null check; only tests construct it.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.service.DefaultInventoryService#<init>(com.acme.inventory.repo.StockRepository,com.acme.inventory.policy.ReservationPolicy,com.acme.inventory.policy.ReservationPolicy,com.acme.inventory.events.EventPublisher)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "inv-add-change",
+  "description": "Domain mutator used only by the restock job changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem#add(int)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.job.RestockJob#run()"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()"
+    ],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

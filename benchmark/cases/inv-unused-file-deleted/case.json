@@ -1,0 +1,22 @@
+{
+  "id": "inv-unused-file-deleted",
+  "description": "Unused public class deleted.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [
+    "src/main/java/com/acme/inventory/report/StockReport.java"
+  ],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.report.StockReport",
+      "com.acme.inventory.report.StockReport#summary(java.util.List)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "PUBLIC_API_SIGNATURE_CHANGED"
+    ]
+  }
+}

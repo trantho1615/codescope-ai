@@ -1,0 +1,19 @@
+{
+  "id": "inv-entries-accessor-change",
+  "description": "Method used only by a test changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.events.LoggingPublisher#entries()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.events.LoggingPublisherTest#formatsEvents()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

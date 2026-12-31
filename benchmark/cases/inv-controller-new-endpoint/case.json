@@ -1,0 +1,21 @@
+{
+  "id": "inv-controller-new-endpoint",
+  "description": "New GET endpoint.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.api.StockController#inStock(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#inStock(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "ENTRYPOINT_IMPACTED"
+    ]
+  }
+}

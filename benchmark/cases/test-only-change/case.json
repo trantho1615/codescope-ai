@@ -2,6 +2,7 @@
   "id": "test-only-change",
   "description": "Only a test changes.",
   "base": "repos/orders-service/base",
+  "split": "dev",
   "deleted": [],
   "expected": {
     "changed": [

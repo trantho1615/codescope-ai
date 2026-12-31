@@ -1,0 +1,29 @@
+{
+  "id": "inv-reserve-signature-change",
+  "description": "Interface method gains a parameter; implementation, controller and test updated.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean,java.lang.String)",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean,java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED",
+      "PUBLIC_API_SIGNATURE_CHANGED"
+    ]
+  }
+}

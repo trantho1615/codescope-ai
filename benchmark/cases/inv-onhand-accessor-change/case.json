@@ -1,0 +1,41 @@
+{
+  "id": "inv-onhand-accessor-change",
+  "description": "Accessor with wide fan-in (method reference, template method, overrides, job).",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem#onHand()"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#available(java.lang.String)",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.job.RestockJob#run()",
+      "com.acme.inventory.policy.PriorityPolicy#limit(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+      "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.policy.StandardPolicy#limit(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.service.DefaultInventoryService#available(java.lang.String)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#available(java.lang.String)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#available(java.lang.String)",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+      "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+    ],
+    "status": "COMPLETED",
+    "findings": [
+      "WIDE_IMPACT"
+    ]
+  }
+}

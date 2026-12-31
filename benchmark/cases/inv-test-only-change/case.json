@@ -1,0 +1,19 @@
+{
+  "id": "inv-test-only-change",
+  "description": "Only a test changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

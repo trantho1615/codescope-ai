@@ -2,6 +2,7 @@
   "id": "nested-rounding-change",
   "description": "Rounding mode changed in a nested static class.",
   "base": "repos/orders-service/base",
+  "split": "dev",
   "deleted": [],
   "expected": {
     "changed": [

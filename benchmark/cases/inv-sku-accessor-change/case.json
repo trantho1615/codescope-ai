@@ -1,0 +1,31 @@
+{
+  "id": "inv-sku-accessor-change",
+  "description": "Accessor used as the repository key changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.domain.StockItem#sku()"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.job.RestockJob#run()",
+      "com.acme.inventory.repo.InMemoryStockRepository#save(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.repo.StockRepository#save(com.acme.inventory.domain.StockItem)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.AdminController#restock()",
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

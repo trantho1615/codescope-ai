@@ -32,18 +32,23 @@ Open `http://127.0.0.1:3000`, paste `DEV_API_TOKEN` from `.env`. Windows: use `.
 
 ## Benchmark
 
-14 hand-labelled cases on an owned Java fixture (Spring controller, interface + implementation, overloads,
-nested class, records). Ground truth was written before running the analyzer. Baseline A is the symbol diff
-plus static rules only; B adds the call graph with reverse BFS (depth 3), which is what ships.
+58 hand-labelled cases on two owned Java fixtures. The 14 `dev` cases (`orders-service`) were used to fix
+bugs earlier; the 44 `holdout` cases (`inventory-service`: abstract template method, interface dispatch,
+lambdas, method references, enums, records, constants, deletions and renames) were labelled from a
+hand-written dependency model before the analyzer ever ran on them, and are not used for tuning. Baseline A
+is the symbol diff plus static rules only; B adds the call graph with reverse BFS (depth 3), which is what
+ships. Holdout numbers:
 
 | Metric | A precision / recall | B precision / recall |
 |---|---|---|
 | Changed symbols | 1.00 / 1.00 | 1.00 / 1.00 |
-| Potentially impacted symbols | – / 0.00 | 1.00 / 0.89 |
-| Impacted HTTP endpoints | 1.00 / 0.11 | 1.00 / 0.78 |
-| Related tests | 0.78 / 0.50 | 1.00 / 0.93 |
+| Potentially impacted symbols | – / 0.00 | 1.00 / 0.79 |
+| Impacted HTTP endpoints | 1.00 / 0.11 | 1.00 / 0.61 (23/38) |
+| Related tests | 0.76 / 0.36 | 1.00 / 0.88 |
 
-All misses come from the depth-3 bound. Reproduce with `python benchmark/run_benchmark.py`; details in the
+All 58 cases get the expected status and required rules. Impact recall is below the 0.85 target: every hop
+through an interface costs one level of the depth-3 bound, and field/constant reads are not graph edges yet.
+Reproduce with `python benchmark/run_benchmark.py`; details and a depth sensitivity table in the
 [benchmark report](docs/evaluation/benchmark-report.md).
 
 ## Repository layout

@@ -1,6 +1,9 @@
 {
   "note": "Synthetic SHAs for owned fixtures; see benchmark/README.md",
   "snapshots": {
+    "6309cbc28768c54353911ff7c1417b4ae7817898": {
+      "base": "fixtures/repos/inventory-service/base"
+    },
     "4d96a1ed9898f23ffc43bccc45479b86077bb173": {
       "base": "fixtures/repos/orders-service/base"
     },
@@ -19,6 +22,182 @@
     "46f4841ca23cde6dbd4a96749a5a39442834fc9b": {
       "base": "fixtures/repos/orders-service/base",
       "case": "cases/interface-method-added"
+    },
+    "502ea7fd6b9ceaac44714d9b416c8b2730faa435": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-add-change"
+    },
+    "127920cd970e1b2e1de6bd2013c37126ded993b4": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-admin-endpoint-change"
+    },
+    "35f39fd5074a0439d17159b665c5c1356329d84d": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-all-impl-change"
+    },
+    "d1943c3b1c0c2456b514d4ea4acf02f23da64034": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-controller-get-change"
+    },
+    "2e9839c179d074ff016d1a26610a5a8a17a8ac93": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-controller-new-endpoint"
+    },
+    "22b2095a96db2767e0369871a3679d7fc2773b45": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-default-method-added"
+    },
+    "ce162e536cbaad90a8d355ec96ff17b61dab5328": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-entries-accessor-change"
+    },
+    "3503a9458ee0fa7da177e9169f261c3dfc26a03b": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-enum-constant-added"
+    },
+    "a2db4fa2fb2347cbbaa38a09f8d55388df9d5eba": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-exception-message-change"
+    },
+    "ecd1a8a6fb3a360cb1c4a53560d12be95be46c73": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-find-impl-change"
+    },
+    "065b8260c5374fa00ab99fc9062867ae3cbeea5e": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-formatting-only"
+    },
+    "346f03590e3020a3efc7ec5158077d88329ce9e8": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-grant-template-change"
+    },
+    "a5a2b3c55d61754a38acbf711b33645dd2ef6df3": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-interface-method-added"
+    },
+    "d1b8f2060d3fe12a7d8f1e7b01b3bb54c5e755c6": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-lambda-body-change"
+    },
+    "f6b69eac14b970041b1d891b4e27727553219ae2": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-method-removed-test-updated"
+    },
+    "0e87ee66501c00a7de5bc8de6f638af4896f6ff2": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-method-renamed"
+    },
+    "32debdbbf99607c896382996dc1c260176d05445": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-new-test-added"
+    },
+    "4f62dde50ef56453c2a4cd1328f013179606b776": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-new-unused-class"
+    },
+    "4a89ff27f35e86cd4f8db27368b9069ed8554b6c": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-onhand-accessor-change"
+    },
+    "95f85c3873131b3fdc46939956a6ca6ea6b2984c": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-overload-added"
+    },
+    "a5f7d769d951e85994b5b8a61eb4e7d3755c4f79": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-parse-error"
+    },
+    "654fffb86a4738120cd151690d84a6f2972da595": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-parse-error-with-change"
+    },
+    "5dc804ec8d9ff184278cf47a3586683781dc7d84": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-priority-limit-change"
+    },
+    "9c01ecc152699258d952725f5e77a8c7def0f27a": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-private-format-change"
+    },
+    "f87109aa2d5d34ad6a238c1bb179a0b6f54e8ce5": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-publish-impl-change"
+    },
+    "43dc19e63014d0ac02e0ab33961a8e6370c00586": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-quantities-change"
+    },
+    "ffda27abb52bd6b28dfc0f55dba60d378f97adf5": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-quantities-unused-method"
+    },
+    "fa28cf5c6bf6dc4fdbd9bac4ac75028ca4b78ce7": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-record-component-added"
+    },
+    "11a09a8ee83c65c3591150fcf6364676ff1eb8c2": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-release-change"
+    },
+    "2af042d7a119b663c2d1c63c99cbb3eb5fda3ee5": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-reserve-signature-change"
+    },
+    "ff571e3a8b3f4b49831d295ca9f375eadf9d6426": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-restock-run-change"
+    },
+    "6b25e4796c5ca4d4d1b417baf4a2c9820fac0dc1": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-restock-target-constant"
+    },
+    "18281fbf99bd9639ee317b36b3fa8b39ca8417c4": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-safety-accessor-change"
+    },
+    "1e993acb5faab3336e3b3cf70190432c67c6ed62": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-save-impl-change"
+    },
+    "b1ca1c75f0f2661b601a56f8cba562a90082d021": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-service-constructor-change"
+    },
+    "8a563650cd72011fe50168574a997e711f9e5be7": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-sku-accessor-change"
+    },
+    "0de145886d5af4d6b6314d4a945a54566cbe4a7f": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-standard-limit-change"
+    },
+    "d5b0311de5bd9352341b5edfe027bf31e76f30f6": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-status-of-change"
+    },
+    "10e4ab81bcb9cd67bb22531bf10109421a93da6a": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-stockitem-constructor-change"
+    },
+    "bfd30e9e045c89258e9a2ce387dbab46f1848d68": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-stockitem-field-added"
+    },
+    "108e6bd239e6a4320a7bcf645a041cd945ee62fd": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-take-change"
+    },
+    "5ab82d417ea590a5176cee5fe2b0d8f2e1847084": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-test-only-change"
+    },
+    "bac260e6033401ed4915e33114fcae585b398f52": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-two-unrelated-changes"
+    },
+    "92bb4ac64c93357d2d2ceb65d35fa2f62889fc41": {
+      "base": "fixtures/repos/inventory-service/base",
+      "case": "cases/inv-unused-file-deleted"
     },
     "670d19e84b1cb675868c3ceea72c92f3bf375b4c": {
       "base": "fixtures/repos/orders-service/base",

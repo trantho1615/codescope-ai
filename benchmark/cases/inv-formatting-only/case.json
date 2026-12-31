@@ -1,0 +1,15 @@
+{
+  "id": "inv-formatting-only",
+  "description": "Whitespace and a comment only.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

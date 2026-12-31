@@ -1,0 +1,25 @@
+{
+  "id": "inv-exception-message-change",
+  "description": "Exception constructor called from a lambda changes.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.exception.UnknownSkuException#<init>(java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+      "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+      "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+    ],
+    "entrypoints": [
+      "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+    ],
+    "tests": [
+      "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -11,7 +11,6 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE_LABEL = "orders-service:base"
 
 
 def fixture_sha(label: str) -> str:
@@ -34,12 +33,18 @@ def require_env(*names: str) -> dict[str, str]:
     return {n: os.environ[n] for n in names}
 
 
+def base_label(case_id: str) -> str:
+    """Label behind the synthetic base SHA of the case's fixture, e.g. 'orders-service:base'."""
+    case = json.loads((ROOT / "benchmark/cases" / case_id / "case.json").read_text(encoding="utf-8"))
+    return case["base"].split("/")[1] + ":base"
+
+
 def webhook_payload(case_id: str, pr_number: int) -> bytes:
     payload = json.loads((ROOT / "benchmark/fixtures/pull-request-opened.json").read_text())
     payload["number"] = pr_number
     payload["pull_request"]["number"] = pr_number
     payload["pull_request"]["title"] = f"Fixture: {case_id}"
-    payload["pull_request"]["base"]["sha"] = fixture_sha(BASE_LABEL)
+    payload["pull_request"]["base"]["sha"] = fixture_sha(base_label(case_id))
     payload["pull_request"]["head"]["sha"] = fixture_sha(f"case:{case_id}")
     return json.dumps(payload).encode()
 

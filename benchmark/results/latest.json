@@ -1,8 +1,15 @@
 {
   "dataset": {
-    "cases": 14,
-    "fixture": "orders-service",
-    "labelledBy": "hand-written ground truth"
+    "cases": 58,
+    "bySplit": {
+      "dev": 14,
+      "holdout": 44
+    },
+    "fixtures": [
+      "inventory-service",
+      "orders-service"
+    ],
+    "labelledBy": "hand-written; inventory-service from benchmark/labeling/inventory_labels.py"
   },
   "config": {
     "maxDepth": 3
@@ -13,7 +20,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 17,
+        "tp": 74,
         "fp": 0,
         "fn": 0
       },
@@ -23,23 +30,23 @@
         "f1": 0.0,
         "tp": 0,
         "fp": 0,
-        "fn": 27
+        "fn": 139
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.111,
-        "f1": 0.2,
-        "tp": 1,
+        "recall": 0.106,
+        "f1": 0.192,
+        "tp": 5,
         "fp": 0,
-        "fn": 8
+        "fn": 42
       },
       "tests": {
-        "precision": 0.778,
-        "recall": 0.5,
-        "f1": 0.609,
-        "tp": 7,
-        "fp": 2,
-        "fn": 7
+        "precision": 0.765,
+        "recall": 0.394,
+        "f1": 0.52,
+        "tp": 26,
+        "fp": 8,
+        "fn": 40
       }
     },
     "B": {
@@ -47,45 +54,189 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 17,
+        "tp": 74,
         "fp": 0,
         "fn": 0
       },
       "impacted": {
         "precision": 1.0,
-        "recall": 0.889,
-        "f1": 0.941,
-        "tp": 24,
+        "recall": 0.806,
+        "f1": 0.892,
+        "tp": 112,
         "fp": 0,
-        "fn": 3
+        "fn": 27
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.778,
-        "f1": 0.875,
-        "tp": 7,
+        "recall": 0.638,
+        "f1": 0.779,
+        "tp": 30,
         "fp": 0,
-        "fn": 2
+        "fn": 17
       },
       "tests": {
         "precision": 1.0,
-        "recall": 0.929,
-        "f1": 0.963,
-        "tp": 13,
+        "recall": 0.894,
+        "f1": 0.944,
+        "tp": 59,
         "fp": 0,
-        "fn": 1
+        "fn": 7
       }
     },
     "C": "not run (LLM disabled)"
   },
+  "bySplit": {
+    "dev": {
+      "A": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 17,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 27
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 0.111,
+          "f1": 0.2,
+          "tp": 1,
+          "fp": 0,
+          "fn": 8
+        },
+        "tests": {
+          "precision": 0.778,
+          "recall": 0.5,
+          "f1": 0.609,
+          "tp": 7,
+          "fp": 2,
+          "fn": 7
+        }
+      },
+      "B": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 17,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 0.889,
+          "f1": 0.941,
+          "tp": 24,
+          "fp": 0,
+          "fn": 3
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 0.778,
+          "f1": 0.875,
+          "tp": 7,
+          "fp": 0,
+          "fn": 2
+        },
+        "tests": {
+          "precision": 1.0,
+          "recall": 0.929,
+          "f1": 0.963,
+          "tp": 13,
+          "fp": 0,
+          "fn": 1
+        }
+      }
+    },
+    "holdout": {
+      "A": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 57,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 112
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 0.105,
+          "f1": 0.19,
+          "tp": 4,
+          "fp": 0,
+          "fn": 34
+        },
+        "tests": {
+          "precision": 0.76,
+          "recall": 0.365,
+          "f1": 0.494,
+          "tp": 19,
+          "fp": 6,
+          "fn": 33
+        }
+      },
+      "B": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 57,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 0.786,
+          "f1": 0.88,
+          "tp": 88,
+          "fp": 0,
+          "fn": 24
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 0.605,
+          "f1": 0.754,
+          "tp": 23,
+          "fp": 0,
+          "fn": 15
+        },
+        "tests": {
+          "precision": 1.0,
+          "recall": 0.885,
+          "f1": 0.939,
+          "tp": 46,
+          "fp": 0,
+          "fn": 6
+        }
+      }
+    }
+  },
   "latencyMs": {
-    "p50": 4990,
-    "p95": 6280,
+    "p50": 1527,
+    "p95": 1656,
     "note": "head index + analysis per case, local machine, JVM start included"
   },
   "cases": [
     {
       "id": "controller-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -158,6 +309,8 @@
     },
     {
       "id": "discount-body-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -237,6 +390,8 @@
     },
     {
       "id": "formatting-only",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -306,6 +461,8 @@
     },
     {
       "id": "interface-method-added",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -379,7 +536,3521 @@
       }
     },
     {
+      "id": "inv-add-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.job.RestockJob#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-admin-endpoint-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-all-impl-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.repo.StockRepository#all()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-controller-get-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-controller-new-endpoint",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 16,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-default-method-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "INTERFACE_METHOD_ADDED"
+      ],
+      "risk": 12,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-entries-accessor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 14,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-enum-constant-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-exception-message-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-find-impl-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 22,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.repo.StockRepository#find(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#available(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#available(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-formatting-only",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-grant-template-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-interface-method-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "INTERFACE_METHOD_ADDED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-lambda-body-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#available(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#available(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inv-method-removed-test-updated",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 20,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-method-renamed",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 34,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-new-test-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-new-unused-class",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 5,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-onhand-accessor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 50,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.policy.PriorityPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+            "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.policy.StandardPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#available(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#available(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#available(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-overload-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-parse-error",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "PARTIAL",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "UNPARSED_FILES"
+      ],
+      "risk": 10,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-parse-error-with-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "PARTIAL",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "UNPARSED_FILES"
+      ],
+      "risk": 42,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.domain.StockItem#add(int)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-priority-limit-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 19,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+            "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-private-format-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 20,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.events.EventPublisher#publish(java.lang.String,java.lang.String)",
+            "com.acme.inventory.events.LoggingPublisher#publish(java.lang.String,java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-publish-impl-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 22,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.events.EventPublisher#publish(java.lang.String,java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-quantities-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 42,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.domain.StockItem#add(int)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-quantities-unused-method",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.inventory.util.QuantitiesTest#rejectsNegative()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inv-record-component-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inv-release-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 38,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inv-reserve-signature-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "INTERFACE_METHOD_ADDED",
+        "NO_RELATED_TESTS_DISCOVERED",
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 51,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#unknownSkuHasNoStock()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "inv-restock-run-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 30,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-restock-target-constant",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.job.RestockJob#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.job.RestockJob#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-safety-accessor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+            "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.policy.StandardPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-save-impl-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.repo.StockRepository#save(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-service-constructor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 14,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-sku-accessor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 20,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.repo.InMemoryStockRepository#save(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.repo.StockRepository#save(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-standard-limit-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 19,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.policy.ReservationPolicy#grant(com.acme.inventory.domain.StockItem,int)",
+            "com.acme.inventory.policy.ReservationPolicy#limit(com.acme.inventory.domain.StockItem)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-status-of-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-stockitem-constructor-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 14,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-stockitem-field-added",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-take-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-test-only-change",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-two-unrelated-changes",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 48,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.inventory.api.StockController#release(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
+            "com.acme.inventory.domain.StockItem#add(int)",
+            "com.acme.inventory.events.EventPublisher#publish(java.lang.String,java.lang.String)",
+            "com.acme.inventory.events.LoggingPublisher#publish(java.lang.String,java.lang.String)",
+            "com.acme.inventory.job.RestockJob#run()",
+            "com.acme.inventory.service.DefaultInventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
+            "com.acme.inventory.service.InventoryService#release(java.lang.String)",
+            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.inventory.api.AdminController#restock()",
+            "com.acme.inventory.api.StockController#release(java.lang.String)",
+            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()",
+            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "inv-unused-file-deleted",
+      "split": "holdout",
+      "fixture": "inventory-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 17,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
       "id": "nested-rounding-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -467,6 +4138,8 @@
     },
     {
       "id": "new-unused-method",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -538,6 +4211,8 @@
     },
     {
       "id": "next-id-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -618,6 +4293,8 @@
     },
     {
       "id": "overload-specific-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -697,6 +4374,8 @@
     },
     {
       "id": "parse-error",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "PARTIAL",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -768,6 +4447,8 @@
     },
     {
       "id": "private-helper-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -850,6 +4531,8 @@
     },
     {
       "id": "public-signature-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -927,6 +4610,8 @@
     },
     {
       "id": "recursive-tiering",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -1006,6 +4691,8 @@
     },
     {
       "id": "repository-find-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
@@ -1084,6 +4771,8 @@
     },
     {
       "id": "test-only-change",
+      "split": "dev",
+      "fixture": "orders-service",
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,

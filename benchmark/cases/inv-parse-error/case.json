@@ -1,0 +1,17 @@
+{
+  "id": "inv-parse-error",
+  "description": "A subclass no longer parses; the result must be PARTIAL without false deletions.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "PARTIAL",
+    "findings": [
+      "UNPARSED_FILES"
+    ]
+  }
+}

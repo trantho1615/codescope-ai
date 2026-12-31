@@ -1,0 +1,20 @@
+{
+  "id": "inv-interface-method-added",
+  "description": "Abstract method added to a public interface plus its implementation.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.repo.InMemoryStockRepository#delete(java.lang.String)",
+      "com.acme.inventory.repo.StockRepository#delete(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "INTERFACE_METHOD_ADDED"
+    ]
+  }
+}

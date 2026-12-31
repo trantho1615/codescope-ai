@@ -23,7 +23,7 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | `pytest` (CONTRACT_INTEGRATION=true) | 60 pass, 0 skip, coverage 88.95% |
 | `npm run lint && npm run typecheck && npm test && npm run build` | 10 test pass, build OK |
 | `ruff check` + `ruff format --check` | sạch |
-| `python benchmark/run_benchmark.py` | 14/14 case đúng trạng thái/rule; impact recall 0.89, test recall 0.93, precision 1.00 |
+| `python benchmark/run_benchmark.py` | 14/14 case đúng trạng thái/rule; impact recall 0.89, test recall 0.93, precision 1.00 (số liệu 08/12; xem cập nhật 31/12 bên dưới) |
 | `docker compose build` + `up --wait` | 6 dịch vụ healthy |
 | `scripts/smoke.py --broker-outage` | 29/29 check, chạy lại 2 lần liên tiếp vẫn xanh |
 | Trivy (local) trên 3 image | 0 HIGH/CRITICAL có bản vá |
@@ -33,6 +33,8 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 Cập nhật 09/12/2026: CI đã chạy trên GitHub (6 check xanh), deploy development thành công trên self-hosted runner (26 smoke check, tag `development-last-good`), UI đã kiểm bằng trình duyệt trên môi trường development.
 
 Chưa chạy: deploy production; GitHub App thật; LLM thật; hướng dẫn trên host Linux thuần (runner chạy trong WSL2).
+
+Cập nhật 31/12/2026 — benchmark mở rộng: thêm fixture `inventory-service` và 44 case **holdout** gán nhãn trước khi chạy (đáp án từ mô hình phụ thuộc viết tay `benchmark/labeling/inventory_labels.py`), tổng 58 case. `python benchmark/run_benchmark.py`: 58/58 đúng trạng thái/rule; trên holdout impact recall **0.79** (chưa đạt mục tiêu 0.85), test recall 0.88, endpoint recall 0.61, precision 1.00. Bỏ sót do độ sâu 3 (dispatch qua interface tốn một bước) và do đọc field không phải cạnh. Mặc định độ sâu giữ nguyên để holdout còn giá trị. Chi tiết: `benchmark-report.md`. `pytest` 63 pass; smoke 29/29.
 
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
@@ -53,4 +55,4 @@ Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (�
 
 1. Push lên GitHub theo `CI-CD.md` để có lần chạy CI/CD thật, chụp bằng chứng.
 2. Tạo GitHub App thử nghiệm với một repo fixture riêng, bật `SOURCE_MODE=github` + `CHECKS_ENABLED=true` ở môi trường development.
-3. Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai (multi-module Maven, Spring DI) và tách tập kiểm tra.
+3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: fixture multi-module Maven + Spring DI, repo thật; cạnh đọc field; thử bỏ tính bước dispatch vào độ sâu và đo trên holdout mới.

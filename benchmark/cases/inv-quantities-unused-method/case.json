@@ -1,0 +1,17 @@
+{
+  "id": "inv-quantities-unused-method",
+  "description": "New static method nobody calls.",
+  "base": "repos/inventory-service/base",
+  "split": "holdout",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.inventory.util.Quantities#clamp(int,int,int)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
