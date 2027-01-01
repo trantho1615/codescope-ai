@@ -81,7 +81,8 @@ jobs:
           REGISTRY: ${{ needs.plan.outputs.registry }}
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          for svc in backend analyzer frontend; do
+          # test-sandbox is pulled by deploy.sh only when RUNNER_ENABLED=true in the environment file (ADR 0009).
+          for svc in backend analyzer frontend test-sandbox; do
             image="$REGISTRY/$svc:sha-$SHA"
             if docker manifest inspect "$image" >/dev/null 2>&1; then
               echo "exists: $image"; continue
@@ -138,6 +139,9 @@ jobs:
           GITHUB_APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
+          RUNNER_ENABLED: ${{ vars.RUNNER_ENABLED || 'false' }}
+          RUNNER_REPOSITORY_ALLOWLIST: ${{ vars.RUNNER_REPOSITORY_ALLOWLIST }}
           ALLOWED_GITHUB_PAIRS: ${{ vars.ALLOWED_GITHUB_PAIRS }}
           SOURCE_MODE: ${{ vars.SOURCE_MODE || 'fixture' }}
           CHECKS_ENABLED: ${{ vars.CHECKS_ENABLED || 'false' }}
@@ -165,7 +169,7 @@ jobs:
                       PUBLIC_UI_URL LLM_ENABLED LLM_PROVIDER LLM_MODEL LLM_BASE_URL LLM_API_KEY \
                       LLM_INPUT_USD_PER_MTOK LLM_OUTPUT_USD_PER_MTOK GRAFANA_ADMIN_PASSWORD \
                       BACKEND_PORT FRONTEND_PORT ANALYZER_PORT POSTGRES_PORT RABBITMQ_PORT RABBITMQ_MGMT_PORT \
-                      PROMETHEUS_PORT GRAFANA_PORT; do
+                      PROMETHEUS_PORT GRAFANA_PORT RUNNER_ENABLED RUNNER_TOKEN RUNNER_REPOSITORY_ALLOWLIST; do
             value="${!name:-}"
             [ -n "$value" ] || continue
             value="${value//$'\n'/\\n}"   # env files are single-line; the backend restores PEM newlines
@@ -175,6 +179,9 @@ jobs:
           for required in POSTGRES_PASSWORD RABBITMQ_PASSWORD GITHUB_WEBHOOK_SECRET DEV_API_TOKEN WORKER_TOKEN ALLOWED_GITHUB_PAIRS; do
             grep -q "^$required=" "$ENV_FILE" || { echo "::error::Environment '$ENVIRONMENT' is missing $required"; exit 1; }
           done
+          if grep -qx 'RUNNER_ENABLED=true' "$ENV_FILE" && ! grep -q '^RUNNER_TOKEN=' "$ENV_FILE"; then
+            echo "::error::RUNNER_ENABLED=true needs the RUNNER_TOKEN secret (ADR 0009)"; exit 1
+          fi
       - name: Deploy (pre-checks, backup, release, smoke, automatic rollback)
         run: bash scripts/deploy.sh "$ENVIRONMENT" "$SHA"
       - name: Mark ${{ needs.plan.outputs.environment }}-last-good

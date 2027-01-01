@@ -5,11 +5,15 @@
 Checks: readiness, auth boundaries, signed webhook -> outbox -> RabbitMQ -> worker -> Java indexer ->
 analysis -> persisted report matching benchmark ground truth, duplicate delivery, UI proxy, metrics.
 --broker-outage additionally stops/starts this compose project's RabbitMQ (local only, disruptive).
+When the isolated test runner is enabled for the owned fixtures (RUNNER_ENABLED=true and fixture:* in
+RUNNER_REPOSITORY_ALLOWLIST, ADR 0009), selected tests must be executed instead: discount-body-change breaks
+DiscountPolicyTest, so it must be reported as a TEST_REGRESSION with a base PASS and the sandbox image digest.
 Exit code 0 only if every check passed.
 """
 
 import argparse
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -28,6 +32,8 @@ from fixture_client import (
 )
 
 CASES = {"discount-body-change": 101, "repository-find-change": 102, "parse-error": 103}
+REGRESSION_CASE = "discount-body-change"
+REGRESSION_TEST = "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()"
 PASSED: list[str] = []
 
 
@@ -41,6 +47,37 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 def expected(case_id: str) -> dict:
     return json.loads((ROOT / f"benchmark/cases/{case_id}/case.json").read_text())["expected"]
+
+
+def runner_enabled() -> bool:
+    allowlist = {a.strip() for a in os.environ.get("RUNNER_REPOSITORY_ALLOWLIST", "").split(",")}
+    return os.environ.get("RUNNER_ENABLED") == "true" and "fixture:*" in allowlist
+
+
+def check_executed(client: httpx.Client, headers: dict, case_id: str, run: dict) -> None:
+    run_id = run["id"]
+    tests = client.get(f"/api/v1/analyses/{run_id}/tests", headers=headers).json()["tests"]
+    executed = [t for t in tests if t["status"] != "SKIPPED"]
+    check(
+        f"{case_id}: every executed test names its sandbox image",
+        all(t["runnerImageDigest"] for t in executed),
+    )
+    if case_id != REGRESSION_CASE:
+        return
+    check(f"{case_id}: selected tests were executed", run["testsExecuted"] is True and bool(executed))
+    target = next((t for t in tests if t["testIdentifier"] == REGRESSION_TEST), None)
+    check(
+        f"{case_id}: broken test fails on head and passes on base",
+        target is not None and target["status"] == "FAIL" and target["baseline"] == "PASS",
+        json.dumps(target),
+    )
+    page = client.get(f"/api/v1/analyses/{run_id}/findings?page=0&size=50", headers=headers)
+    findings = page.json()["items"]
+    regression = [f for f in findings if f["ruleId"] == "TEST_REGRESSION"]
+    check(
+        f"{case_id}: TEST_REGRESSION is TEST_SUPPORTED",
+        len(regression) == 1 and regression[0]["verificationStatus"] == "TEST_SUPPORTED",
+    )
 
 
 def run_case(client: httpx.Client, env: dict, case_id: str, pr_number: int) -> str:
@@ -58,12 +95,15 @@ def run_case(client: httpx.Client, env: dict, case_id: str, pr_number: int) -> s
         run["status"] == want["status"],
         run["status"] + str(run.get("errorCode")),
     )
-    check(f"{case_id}: tests never claimed executed", run["testsExecuted"] is False)
     headers = {"Authorization": f"Bearer {env['DEV_API_TOKEN']}"}
+    if runner_enabled():
+        check_executed(client, headers, case_id, run)
+    else:
+        check(f"{case_id}: tests never claimed executed", run["testsExecuted"] is False)
     changes = client.get(f"/api/v1/analyses/{run_id}/changes", headers=headers).json()["items"]
     changed = sorted(c["symbolKey"] for c in changes if c["symbolKey"])
     check(f"{case_id}: changed symbols match ground truth", changed == want["changed"], str(changed))
-    if run["status"] == "COMPLETED":
+    if run["status"] == "COMPLETED" and not runner_enabled():
         check(
             f"{case_id}: risk scored and marked incomplete",
             run["risk"] is not None and run["risk"]["complete"] is False,
@@ -125,8 +165,11 @@ def main() -> int:
             "API accepts the API token", client.get("/api/v1/repositories", headers=auth).status_code == 200
         )
         if args.mode == "full":
+            # Runs are reused per PR, SHAs and analyzer config, and the runner setting is not part of that
+            # config: other PR numbers when it is on let both modes be checked against one database.
+            offset = 100 if runner_enabled() else 0
             for case, number in CASES.items():
-                run_case(client, env, case, number)
+                run_case(client, env, case, number + offset)
             if args.broker_outage:
                 broker_outage(client, env)
         metrics = client.get("/actuator/prometheus").text

@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         environment: [development, production]
-        service: [backend, analyzer, frontend]
+        service: [backend, analyzer, frontend, test-sandbox]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,7 +58,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - if: steps.image.outputs.skip != 'true'
+      - id: exists
+        if: steps.image.outputs.skip != 'true'
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        # Releases older than the test runner (ADR 0009) have no test-sandbox image.
+        run: docker manifest inspect "$REF" >/dev/null 2>&1 && echo "found=true" >> "$GITHUB_OUTPUT" || echo "found=false" >> "$GITHUB_OUTPUT"
+      - if: steps.image.outputs.skip != 'true' && steps.exists.outputs.found == 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
