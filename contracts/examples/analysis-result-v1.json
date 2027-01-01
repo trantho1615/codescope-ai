@@ -1,5 +1,5 @@
 {
-  "analysisVersion": "codescope-analysis-0.3.0",
+  "analysisVersion": "codescope-analysis-0.4.0",
   "changes": [
     {
       "changeType": "MODIFY",
@@ -233,7 +233,7 @@
       "testExecution"
     ],
     "score": 33,
-    "scoringVersion": "heuristic-v1"
+    "scoringVersion": "heuristic-v2"
   },
   "schemaVersion": 1,
   "status": "COMPLETED",

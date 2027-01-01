@@ -35,7 +35,7 @@ def main() -> None:
         )
     result["summary"]["durationMs"] = 0  # keep the example byte-stable
     out = ROOT / "contracts/examples/analysis-result-v1.json"
-    out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)}: {len(result['nodes'])} nodes, {len(result['findings'])} findings")
 
 

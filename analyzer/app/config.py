@@ -50,6 +50,25 @@ class LlmSettings:
 
 
 @dataclass(frozen=True)
+class RunnerSettings:
+    """Isolated test runner (ADR 0009). Off unless RUNNER_ENABLED=true and the repository is allowlisted."""
+
+    enabled: bool = False
+    url: str = ""
+    token: str = field(default="", repr=False)
+    allowlist: tuple[str, ...] = ()
+    max_tests: int = 20
+    timeout_s: float = 180.0
+
+    def allows(self, source: dict) -> bool:
+        if not self.enabled:
+            return False
+        if source["kind"] == "fixture":
+            return "fixture:*" in self.allowlist
+        return source.get("fullName", "").lower() in {a.lower() for a in self.allowlist}
+
+
+@dataclass(frozen=True)
 class Settings:
     backend_url: str
     worker_token: str = field(repr=False)
@@ -60,6 +79,7 @@ class Settings:
     limits: AnalysisLimits
     llm: LlmSettings
     metrics_port: int
+    runner: RunnerSettings = RunnerSettings()
 
     @staticmethod
     def from_env() -> "Settings":
@@ -86,4 +106,25 @@ class Settings:
                 output_usd_per_mtok=_float_or_none("LLM_OUTPUT_USD_PER_MTOK"),
             ),
             metrics_port=int(os.environ.get("WORKER_METRICS_PORT", "9100")),
+            runner=_runner_settings(),
         )
+
+
+def _runner_settings() -> RunnerSettings:
+    enabled = _bool("RUNNER_ENABLED", False)
+    if not enabled:
+        return RunnerSettings()
+    token = os.environ.get("RUNNER_TOKEN", "")
+    if len(token) < 16:
+        raise ValueError("RUNNER_TOKEN must be set (16+ characters) when RUNNER_ENABLED=true")
+    allowlist = tuple(
+        a.strip() for a in os.environ.get("RUNNER_REPOSITORY_ALLOWLIST", "").split(",") if a.strip()
+    )
+    return RunnerSettings(
+        enabled=True,
+        url=os.environ.get("RUNNER_URL", "http://test-runner:8090").rstrip("/"),
+        token=token,
+        allowlist=allowlist,
+        max_tests=max(1, min(100, int(os.environ.get("RUNNER_MAX_TESTS", "20")))),
+        timeout_s=float(os.environ.get("RUNNER_TIMEOUT_SECONDS", "180")),
+    )

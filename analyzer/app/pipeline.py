@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app.config import AnalysisLimits
 from app.contracts import schemas
+from app.execution.executor import SKIP_REASON, TestExecutor, execute
 from app.graph.diff import diff_artifacts
 from app.graph.impact import CodeGraph, ImpactResult, build_graph, reverse_impact
 from app.indexing.indexer import run_indexer
@@ -13,8 +14,8 @@ from app.llm.base import LlmProvider
 from app.risk import rules
 from app.risk.scoring import ScoreInputs, score
 
-ANALYSIS_VERSION = "codescope-analysis-0.3.0"
-SKIP_REASON = "Not executed: test execution is disabled until an isolated runner is configured."
+ANALYSIS_VERSION = "codescope-analysis-0.4.0"
+__all__ = ["ANALYSIS_VERSION", "SKIP_REASON", "analyze_artifacts", "analyze_snapshots", "failed_result"]
 
 
 def analyze_snapshots(
@@ -27,6 +28,8 @@ def analyze_snapshots(
     java: str,
     limits: AnalysisLimits,
     provider: LlmProvider | None = None,
+    test_executor: TestExecutor | None = None,
+    max_tests: int = 20,
 ) -> dict:
     base = run_indexer(
         base_dir, work_dir / "base-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
@@ -34,7 +37,15 @@ def analyze_snapshots(
     head = run_indexer(
         head_dir, work_dir / "head-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
     )
-    return analyze_artifacts(base, head, event_id=event_id, limits=limits, provider=provider)
+    return analyze_artifacts(
+        base,
+        head,
+        event_id=event_id,
+        limits=limits,
+        provider=provider,
+        test_executor=test_executor,
+        max_tests=max_tests,
+    )
 
 
 def _node_type(graph: CodeGraph, key: str) -> str:
@@ -97,7 +108,14 @@ def _edges(graph: CodeGraph, keys: set[str]) -> list[dict]:
 
 
 def analyze_artifacts(
-    base: dict, head: dict, *, event_id: str, limits: AnalysisLimits, provider: LlmProvider | None = None
+    base: dict,
+    head: dict,
+    *,
+    event_id: str,
+    limits: AnalysisLimits,
+    provider: LlmProvider | None = None,
+    test_executor: TestExecutor | None = None,
+    max_tests: int = 20,
 ) -> dict:
     started = time.monotonic()
     diff = diff_artifacts(base, head)
@@ -118,6 +136,19 @@ def analyze_artifacts(
         + rules.unresolved_rule(diff, graph)
     )
 
+    selected: dict[str, set[str]] = {t: set() for t in impact.tests}
+    for seed, tests in coverage.items():
+        for test in tests:
+            selected.setdefault(test, set()).add(seed)
+    for test, reach in impact.tests.items():
+        if not selected[test]:
+            selected[test].add(reach.origin)
+    depth = {t: r.depth for t, r in impact.tests.items()}
+    base_tests = {s["key"] for s in base["symbols"] if s.get("isTest")}
+    execution = execute(test_executor, selected, depth, base_tests, max_tests)
+    tests = execution.entries
+    findings += rules.test_execution_rule(tests, execution.verdicts, graph)
+
     partial = bool(diff.unparsed_files) or not base["complete"] or not head["complete"]
     reached_entrypoints = [
         k for k in {**impact.seeds, **impact.impacted} if graph.symbols[k].get("entrypoint")
@@ -125,6 +156,11 @@ def analyze_artifacts(
     production = diff.production_changes()
     covered = rules.regression_candidates(diff, graph)
     fraction = (sum(1 for c in covered if coverage.get(c.key)) / len(covered)) if covered else None
+    passing = {e["testIdentifier"] for e in tests if e["status"] == "PASS"}
+    passed_fraction = (
+        sum(1 for c in covered if coverage.get(c.key, set()) & passing) / len(covered) if covered else None
+    )
+    verdicts = set(execution.verdicts.values())
     risk = score(
         ScoreInputs(
             impacted=len(impact.impacted),
@@ -134,22 +170,14 @@ def analyze_artifacts(
             covered_fraction=fraction,
             severities=[f["severity"] for f in findings],
             partial=partial,
+            passed_fraction=passed_fraction,
+            regression="REGRESSION" in verdicts,
+            new_failing="NEW_FAILING" in verdicts,
+            all_executed=execution.all_executed,
         )
     )
 
-    selected: dict[str, set[str]] = {t: set() for t in impact.tests}
-    for seed, tests in coverage.items():
-        for test in tests:
-            selected.setdefault(test, set()).add(seed)
-    for test, reach in impact.tests.items():
-        if not selected[test]:
-            selected[test].add(reach.origin)
-    tests = [
-        {"testIdentifier": t, "status": "SKIPPED", "reason": SKIP_REASON, "selectedBecause": sorted(s)[:20]}
-        for t, s in sorted(selected.items())
-    ]
-
-    warnings = list(dict.fromkeys(base["warnings"] + head["warnings"]))
+    warnings = list(dict.fromkeys(base["warnings"] + head["warnings"] + execution.warnings))
     llm_invocations = []
     if provider is not None and production:
         paths = [impact.path_to(k) for k in sorted(impact.impacted)]
