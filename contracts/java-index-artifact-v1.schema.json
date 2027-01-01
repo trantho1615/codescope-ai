@@ -55,7 +55,21 @@
           "keyResolved": {"type": "boolean"},
           "annotations": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 200}},
           "overrides": {"type": "array", "maxItems": 50, "items": {"$ref": "#/$defs/symbolKey"}},
-          "entrypoint": {"$ref": "#/$defs/entrypoint"}
+          "entrypoint": {"$ref": "#/$defs/entrypoint"},
+          "fields": {
+            "description": "CLASS symbols only (indexer 0.3.0+): fields and enum constants, each with a SHA-256 of its own declaration.",
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "hash"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1, "maxLength": 300},
+                "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          }
         }
       }
     },
@@ -71,7 +85,7 @@
           "name": {"type": "string", "maxLength": 300},
           "argCount": {"type": "integer", "minimum": 0},
           "line": {"type": "integer", "minimum": 0},
-          "reason": {"type": "string", "maxLength": 100}
+          "reason": {"type": "string", "maxLength": 100, "description": "RESOLVED calls to a class: TYPE_LEVEL (member not resolvable) or FIELD_ACCESS (name is the field or enum constant). UNRESOLVED calls: the failure class."}
         }
       }
     },

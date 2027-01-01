@@ -13,7 +13,7 @@ from app.llm.base import LlmProvider
 from app.risk import rules
 from app.risk.scoring import ScoreInputs, score
 
-ANALYSIS_VERSION = "codescope-analysis-0.2.0"
+ANALYSIS_VERSION = "codescope-analysis-0.3.0"
 SKIP_REASON = "Not executed: test execution is disabled until an isolated runner is configured."
 
 
@@ -74,20 +74,26 @@ def _nodes(graph: CodeGraph, impact: ImpactResult, changed: dict, limit: int) ->
 
 
 def _edges(graph: CodeGraph, keys: set[str]) -> list[dict]:
-    edges = []
-    for edge in sorted(graph.edges.values(), key=lambda e: (e.source, e.target, e.edge_type)):
+    """One edge per (source, target, type); field accesses between the same pair are listed in metadata."""
+    merged: dict[tuple[str, str, str], dict] = {}
+    for edge in sorted(
+        graph.edges.values(), key=lambda e: (e.source, e.target, e.edge_type, e.via, e.detail or "")
+    ):
         if edge.source in keys and edge.target in keys:
             edge_type = "TESTS" if graph.is_test(edge.source) else edge.edge_type
-            edges.append(
+            out = merged.setdefault(
+                (edge.source, edge.target, edge_type),
                 {
                     "source": edge.source,
                     "target": edge.target,
                     "edgeType": edge_type,
                     "resolutionStatus": edge.resolution,
                     "metadata": {"via": edge.via},
-                }
+                },
             )
-    return edges[:20000]
+            if edge.via == "field":
+                out["metadata"].setdefault("fields", []).append(edge.detail)
+    return list(merged.values())[:20000]
 
 
 def analyze_artifacts(
@@ -98,7 +104,7 @@ def analyze_artifacts(
     deleted = {c.key for c in diff.changes if c.change_type == "DELETE"}
     graph = build_graph(head, base, deleted)
     seeds = [c.key for c in diff.changes]
-    impact = reverse_impact(graph, seeds, limits.max_depth, limits.max_impacted_nodes)
+    impact = reverse_impact(graph, seeds, limits.max_depth, limits.max_impacted_nodes, diff.changed_fields)
     production_seeds = [c.key for c in diff.production_changes() if c.kind != "CLASS"]
     coverage = rules.tests_by_seed(graph, production_seeds, limits.max_depth)
 

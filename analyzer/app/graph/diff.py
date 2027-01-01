@@ -28,6 +28,8 @@ class SymbolChange:
 class DiffResult:
     changes: list[SymbolChange] = field(default_factory=list)
     unparsed_files: list[str] = field(default_factory=list)
+    # Modified class -> names of its fields/enum constants that were added, removed or changed.
+    changed_fields: dict[str, set[str]] = field(default_factory=dict)
 
     @property
     def keys(self) -> set[str]:
@@ -80,6 +82,12 @@ def _reconcile_unresolved(old: dict, new: dict) -> None:
         new[canonical] = new.pop(news[0])
 
 
+def _field_changes(before: dict, after: dict) -> set[str]:
+    old = {f["name"]: f["hash"] for f in before.get("fields", [])}
+    new = {f["name"]: f["hash"] for f in after.get("fields", [])}
+    return {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
+
+
 def diff_artifacts(base: dict, head: dict) -> DiffResult:
     unparsed = _unparsed(base) | _unparsed(head)
     test_files = _test_files(base) | _test_files(head)
@@ -93,6 +101,10 @@ def diff_artifacts(base: dict, head: dict) -> DiffResult:
             continue
         change_type = "MODIFY" if before and after else ("ADD" if after else "DELETE")
         current = after or before
+        if change_type == "MODIFY" and current["kind"] == "CLASS":
+            fields = _field_changes(before, after)
+            if fields:
+                result.changed_fields[key] = fields
         result.changes.append(
             SymbolChange(
                 key=key,
