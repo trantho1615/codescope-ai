@@ -163,6 +163,12 @@ jobs:
           GRAFANA_PORT: ${{ vars.GRAFANA_PORT }}
         run: |
           umask 077
+          # GitHub variables keep the case they were typed in: accept TRUE/True, reject anything else loudly.
+          RUNNER_ENABLED="${RUNNER_ENABLED,,}"
+          case "$RUNNER_ENABLED" in
+            true|false) ;;
+            *) echo "::error::RUNNER_ENABLED must be true or false (ADR 0009)"; exit 1 ;;
+          esac
           : > "$ENV_FILE"
           for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD GITHUB_WEBHOOK_SECRET DEV_API_TOKEN WORKER_TOKEN \
                       ALLOWED_GITHUB_PAIRS SOURCE_MODE CHECKS_ENABLED GITHUB_APP_ID GITHUB_APP_PRIVATE_KEY \
