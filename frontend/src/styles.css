@@ -94,3 +94,11 @@ button.link { border: none; background: none; color: var(--accent); }
 .risk-lg .risk-num { font-size: 2rem; line-height: 1; }
 .risk-lg .risk-max { font-size: 1rem; }
 .risk-lg .risk-level { font-size: 0.9rem; }
+.status-pass { color: var(--low); font-weight: 600; }
+.status-fail, .status-error, .status-timeout { color: var(--critical); font-weight: 600; }
+.verdict { font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+.verdict.regression { color: #fff; background: var(--critical); border-color: var(--critical); }
+.tests details.log { margin: 4px 0 0 4.5em; }
+.tests details.log pre { max-height: 240px; overflow: auto; background: #111827; color: #e5e7eb; padding: 8px; border-radius: 6px; font-size: 0.8rem; white-space: pre-wrap; }
+.tests .digest { margin-left: 4.5em; }
+.tests .duration { margin-left: 8px; }

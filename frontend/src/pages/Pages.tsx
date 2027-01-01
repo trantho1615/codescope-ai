@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { Findings } from "../components/Findings";
 import { ImpactGraph } from "../components/ImpactGraph";
+import { TestResults } from "../components/TestResults";
 import { Loadable, RiskComponents, RiskScore, RunStatusText, shortSha, useAsync } from "../components/common";
 import { Link, navigate } from "../router";
 
@@ -172,21 +173,7 @@ export function RunReport({ runId }: { runId: string }) {
           </Loadable>
 
           <h3>Related tests</h3>
-          <Loadable state={tests}>
-            {(data) => (
-              <>
-                <p className="muted">{data.note}</p>
-                <ul className="tests">
-                  {data.tests.map((t) => (
-                    <li key={t.testIdentifier}>
-                      <span className="test-status">{t.status.toLowerCase()}</span> <code>{t.testIdentifier}</code>
-                    </li>
-                  ))}
-                  {data.tests.length === 0 && <li className="muted">No related test was discovered.</li>}
-                </ul>
-              </>
-            )}
-          </Loadable>
+          <Loadable state={tests}>{(data) => <TestResults {...data} />}</Loadable>
         </section>
       )}
     </Loadable>
