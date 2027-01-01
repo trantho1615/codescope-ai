@@ -13,7 +13,11 @@ public record IndexArtifact(int schemaVersion, String indexerVersion, boolean co
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Symbol(String key, String kind, String file, int startLine, int endLine, String signature,
                          String visibility, String bodyHash, boolean isTest, boolean keyResolved,
-                         List<String> annotations, List<String> overrides, Entrypoint entrypoint) {}
+                         List<String> annotations, List<String> overrides, Entrypoint entrypoint,
+                         List<Field> fields) {}
+
+    /** A field or enum constant of a class; the hash covers its declaration and initializer. */
+    public record Field(String name, String hash) {}
 
     public record Entrypoint(String httpMethod, String path, boolean certain) {}
 

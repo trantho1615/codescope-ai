@@ -16,14 +16,15 @@ class Edge:
     target: str
     edge_type: str  # CALLS | DEPENDS_ON
     resolution: str  # RESOLVED | POSSIBLE
-    via: str  # call | type-level | override | name-arity
+    via: str  # call | type-level | field | override | name-arity
+    detail: str | None = None  # field name for via=field
 
 
 @dataclass
 class CodeGraph:
     symbols: dict[str, dict]
     test_source: set[str]
-    edges: dict[tuple[str, str, str], Edge] = field(default_factory=dict)
+    edges: dict[tuple[str, str, str, str | None], Edge] = field(default_factory=dict)
     reverse: dict[str, list[Edge]] = field(default_factory=lambda: defaultdict(list))
     ambiguous_references: int = 0
     unmatched_references: int = 0
@@ -31,7 +32,7 @@ class CodeGraph:
     def add(self, edge: Edge) -> None:
         if edge.source == edge.target:
             return
-        key = (edge.source, edge.target, edge.edge_type)
+        key = (edge.source, edge.target, edge.edge_type, edge.detail)
         existing = self.edges.get(key)
         if existing and (existing.resolution == "RESOLVED" or edge.resolution == "POSSIBLE"):
             return
@@ -58,6 +59,11 @@ def _artifact_edges(artifact: dict) -> tuple[list[Edge], int, int]:
     edges: list[Edge] = []
     ambiguous = unmatched = 0
     for call in artifact["calls"]:
+        if call["status"] == "RESOLVED" and call.get("reason") == "FIELD_ACCESS":
+            edges.append(
+                Edge(call["caller"], call["callee"], "DEPENDS_ON", "RESOLVED", "field", call["name"])
+            )
+            continue
         if call["status"] == "RESOLVED":
             type_level = call.get("reason") == "TYPE_LEVEL"
             edges.append(
@@ -142,8 +148,15 @@ class ImpactResult:
 
 
 def reverse_impact(
-    graph: CodeGraph, seeds: list[str], max_depth: int = 3, max_nodes: int = 2000
+    graph: CodeGraph,
+    seeds: list[str],
+    max_depth: int = 3,
+    max_nodes: int = 2000,
+    changed_fields: dict[str, set[str]] | None = None,
 ) -> ImpactResult:
+    """Field edges are followed only for the fields that changed in a seed class, so adding an unused field
+    does not mark every member that reads some other field of the class."""
+    changed_fields = changed_fields or {}
     reached: dict[str, Reach] = {}
     queue: deque[str] = deque()
     for seed in sorted(set(seeds)):
@@ -160,6 +173,8 @@ def reverse_impact(
             continue
         for edge in sorted(graph.reverse.get(current, []), key=lambda e: (e.source, e.via)):
             caller = edge.source
+            if edge.via == "field" and edge.detail not in changed_fields.get(current, ()):
+                continue
             if caller in reached:
                 continue  # first (shortest) path wins; also breaks cycles
             if len(reached) >= max_nodes:

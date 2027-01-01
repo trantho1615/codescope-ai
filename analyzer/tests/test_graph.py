@@ -1,6 +1,6 @@
 from app.graph.diff import diff_artifacts, loose_key
 from app.graph.impact import build_graph, reverse_impact
-from factories import TEST_FILE, art, call, sym
+from factories import TEST_FILE, art, call, h, sym
 
 A, B, C, D = "p.A#a()", "p.B#b()", "p.C#c()", "p.D#d()"
 IFACE, IMPL = "p.Svc#run()", "p.SvcImpl#run()"
@@ -97,3 +97,33 @@ def test_type_level_edges_are_depends_on():
     head = art([sym("p.Order", kind="CLASS"), sym(A)], [call(A, "p.Order", reason="TYPE_LEVEL")])
     edge = build_graph(head, head, set()).reverse["p.Order"][0]
     assert (edge.edge_type, edge.via) == ("DEPENDS_ON", "type-level")
+
+
+def _cls(fields: dict[str, str], body="v1"):
+    symbol = sym("p.Job", kind="CLASS", body=body)
+    symbol["fields"] = [{"name": n, "hash": h(v)} for n, v in sorted(fields.items())]
+    return symbol
+
+
+def test_changed_fields_are_reported_per_class():
+    base = art([_cls({"TARGET": "50", "stock": "repo"})])
+    head = art([_cls({"TARGET": "80", "stock": "repo", "extra": "x"}, body="v2")])
+    assert diff_artifacts(base, head).changed_fields == {"p.Job": {"TARGET", "extra"}}
+
+
+def test_field_edges_are_followed_only_for_changed_fields():
+    run, ctor = "p.Job#run()", "p.Job#<init>()"
+    head = art(
+        [_cls({"TARGET": "80", "stock": "repo"}), sym(run), sym(ctor, kind="CONSTRUCTOR")],
+        [
+            call(run, "p.Job", name="TARGET", reason="FIELD_ACCESS"),
+            call(run, "p.Job", name="stock", reason="FIELD_ACCESS"),
+            call(ctor, "p.Job", name="stock", reason="FIELD_ACCESS"),
+        ],
+    )
+    graph = build_graph(head, head, set())
+    assert {(e.via, e.detail) for e in graph.reverse["p.Job"]} == {("field", "TARGET"), ("field", "stock")}
+    assert set(reverse_impact(graph, ["p.Job"], changed_fields={"p.Job": {"TARGET"}}).impacted) == {run}
+    assert set(reverse_impact(graph, ["p.Job"], changed_fields={"p.Job": {"stock"}}).impacted) == {run, ctor}
+    # A class change that touches no field (e.g. a new interface) does not follow field edges at all.
+    assert reverse_impact(graph, ["p.Job"]).impacted == {}

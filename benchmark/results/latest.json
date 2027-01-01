@@ -60,27 +60,27 @@
       },
       "impacted": {
         "precision": 1.0,
-        "recall": 0.806,
-        "f1": 0.892,
-        "tp": 112,
+        "recall": 0.82,
+        "f1": 0.901,
+        "tp": 114,
         "fp": 0,
-        "fn": 27
+        "fn": 25
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.638,
-        "f1": 0.779,
-        "tp": 30,
+        "recall": 0.66,
+        "f1": 0.795,
+        "tp": 31,
         "fp": 0,
-        "fn": 17
+        "fn": 16
       },
       "tests": {
         "precision": 1.0,
-        "recall": 0.894,
-        "f1": 0.944,
-        "tp": 59,
+        "recall": 0.909,
+        "f1": 0.952,
+        "tp": 60,
         "fp": 0,
-        "fn": 7
+        "fn": 6
       }
     },
     "C": "not run (LLM disabled)"
@@ -202,34 +202,34 @@
         },
         "impacted": {
           "precision": 1.0,
-          "recall": 0.786,
-          "f1": 0.88,
-          "tp": 88,
+          "recall": 0.804,
+          "f1": 0.891,
+          "tp": 90,
           "fp": 0,
-          "fn": 24
+          "fn": 22
         },
         "entrypoints": {
           "precision": 1.0,
-          "recall": 0.605,
-          "f1": 0.754,
-          "tp": 23,
+          "recall": 0.632,
+          "f1": 0.774,
+          "tp": 24,
           "fp": 0,
-          "fn": 15
+          "fn": 14
         },
         "tests": {
           "precision": 1.0,
-          "recall": 0.885,
-          "f1": 0.939,
-          "tp": 46,
+          "recall": 0.904,
+          "f1": 0.949,
+          "tp": 47,
           "fp": 0,
-          "fn": 6
+          "fn": 5
         }
       }
     }
   },
   "latencyMs": {
-    "p50": 1527,
-    "p95": 1656,
+    "p50": 1061,
+    "p95": 1248,
     "note": "head index + analysis per case, local machine, JVM start included"
   },
   "cases": [
@@ -2987,8 +2987,10 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 2,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 19,
       "level": "LOW",
       "B": {
         "changed": {
@@ -2999,31 +3001,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.AdminController#restock()",
-            "com.acme.inventory.job.RestockJob#run()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.AdminController#restock()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.job.RestockJobTest#topsUpLowItems()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },

@@ -42,12 +42,13 @@ ships. Holdout numbers:
 | Metric | A precision / recall | B precision / recall |
 |---|---|---|
 | Changed symbols | 1.00 / 1.00 | 1.00 / 1.00 |
-| Potentially impacted symbols | – / 0.00 | 1.00 / 0.79 |
-| Impacted HTTP endpoints | 1.00 / 0.11 | 1.00 / 0.61 (23/38) |
-| Related tests | 0.76 / 0.36 | 1.00 / 0.88 |
+| Potentially impacted symbols | – / 0.00 | 1.00 / 0.80 |
+| Impacted HTTP endpoints | 1.00 / 0.11 | 1.00 / 0.63 (24/38) |
+| Related tests | 0.76 / 0.37 | 1.00 / 0.90 |
 
 All 58 cases get the expected status and required rules. Impact recall is below the 0.85 target: every hop
-through an interface costs one level of the depth-3 bound, and field/constant reads are not graph edges yet.
+through an interface costs one level of the depth-3 bound (with no bound, recall is 1.00). Field and enum
+constant accesses are graph edges, followed only for the fields that changed.
 Reproduce with `python benchmark/run_benchmark.py`; details and a depth sensitivity table in the
 [benchmark report](docs/evaluation/benchmark-report.md).
 

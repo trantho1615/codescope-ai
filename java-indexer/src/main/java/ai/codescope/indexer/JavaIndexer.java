@@ -15,9 +15,12 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
+import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.expr.MethodReferenceExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithImplements;
 import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
@@ -26,7 +29,9 @@ import com.github.javaparser.printer.DefaultPrettyPrinter;
 import com.github.javaparser.printer.configuration.DefaultConfigurationOption;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration.ConfigOption;
+import com.github.javaparser.resolution.declarations.ResolvedDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodLikeDeclaration;
+import com.github.javaparser.resolution.declarations.ResolvedValueDeclaration;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.javaparsermodel.JavaParserFacade;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
@@ -55,7 +60,7 @@ import java.util.function.Supplier;
  * Resolution is best-effort: reflection, dynamic dispatch, proxies and DI are not fully resolved.
  */
 public final class JavaIndexer {
-    public static final String VERSION = "0.2.0";
+    public static final String VERSION = "0.3.0";
     static final int MAX_UNRESOLVED_CALLS = 100_000;
     private static final ParserConfiguration.LanguageLevel LEVEL = ParserConfiguration.LanguageLevel.JAVA_25;
     private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest",
@@ -130,6 +135,8 @@ public final class JavaIndexer {
         final Map<String, Set<String>> supertypes = new HashMap<>();
         final Map<String, List<String>> overrides = new HashMap<>();
         final Set<String> projectTypes = new HashSet<>();
+        final Set<String> projectFieldNames = new HashSet<>();
+        final Set<String> fieldAccesses = new HashSet<>();
         final List<IndexArtifact.Call> calls = new ArrayList<>();
         int externalCalls;
         int unresolved;
@@ -139,10 +146,10 @@ public final class JavaIndexer {
     private record SymbolDraft(String key, String kind, String file, int startLine, int endLine, String signature,
                                String visibility, String bodyHash, boolean isTest, boolean keyResolved,
                                List<String> annotations, IndexArtifact.Entrypoint entrypoint, String owner,
-                               String name, List<String> params) {
+                               String name, List<String> params, List<IndexArtifact.Field> fields) {
         IndexArtifact.Symbol withOverrides(List<String> overrides) {
             return new IndexArtifact.Symbol(key, kind, file, startLine, endLine, signature, visibility, bodyHash,
-                    isTest, keyResolved, annotations, overrides.stream().sorted().toList(), entrypoint);
+                    isTest, keyResolved, annotations, overrides.stream().sorted().toList(), entrypoint, fields);
         }
     }
 
@@ -156,7 +163,8 @@ public final class JavaIndexer {
             state.supertypes.put(typeKey, directSupertypes(type));
             put(state, new SymbolDraft(typeKey, "CLASS", parsed.file().relative(), line(type, true), line(type, false),
                     classHeader(type), visibility(type.getAccessSpecifier(), false), sha256(classShape(type)), false,
-                    true, annotations(type.getAnnotations()), null, typeKey, type.getNameAsString(), List.of()));
+                    true, annotations(type.getAnnotations()), null, typeKey, type.getNameAsString(), List.of(),
+                    fields(type, state)));
             boolean isInterface = type instanceof ClassOrInterfaceDeclaration c && c.isInterface();
             for (BodyDeclaration<?> member : type.getMembers()) {
                 if (member instanceof MethodDeclaration method) {
@@ -189,7 +197,7 @@ public final class JavaIndexer {
                 line(callable, true), line(callable, false), callable.getDeclarationAsString(true, true, false),
                 visibility(callable.getAccessSpecifier(), inInterface), sha256(printer.print(callable)),
                 annotations.stream().anyMatch(TEST_ANNOTATIONS::contains), resolved, annotations, entrypoint,
-                typeKey, constructor ? "<init>" : callable.getNameAsString(), params));
+                typeKey, constructor ? "<init>" : callable.getNameAsString(), params, null));
     }
 
     private static void put(State state, SymbolDraft draft) {
@@ -262,6 +270,40 @@ public final class JavaIndexer {
         for (MethodReferenceExpr reference : unit.findAll(MethodReferenceExpr.class)) {
             record(state, reference, reference.getIdentifier(), 0, () -> SymbolKeys.of(reference.resolve(), false), null);
         }
+        for (NameExpr name : unit.findAll(NameExpr.class)) {
+            if (state.projectFieldNames.contains(name.getNameAsString())) recordFieldAccess(state, name, name::resolve);
+        }
+        for (FieldAccessExpr access : unit.findAll(FieldAccessExpr.class)) {
+            if (state.projectFieldNames.contains(access.getNameAsString())) recordFieldAccess(state, access, access::resolve);
+        }
+    }
+
+    /**
+     * Records a read or write of a project field or enum constant as a RESOLVED reference to the declaring class
+     * with reason FIELD_ACCESS and the field name, once per accessing member. Anything that does not resolve to a
+     * project field (locals, parameters, types, library fields) is skipped: field edges are only ever precise.
+     */
+    private static void recordFieldAccess(State state, Node node, Supplier<? extends ResolvedDeclaration> resolver) {
+        String caller = enclosingKey(node, state);
+        if (caller == null) return;
+        String owner;
+        String field;
+        try {
+            if (!(resolver.get() instanceof ResolvedValueDeclaration value)) return;
+            if (value.isField()) {
+                owner = value.asField().declaringType().getQualifiedName();
+            } else if (value.isEnumConstant()) {
+                owner = value.asEnumConstant().getType().asReferenceType().getQualifiedName();
+            } else {
+                return;
+            }
+            field = value.getName();
+        } catch (RuntimeException | StackOverflowError e) {
+            return;
+        }
+        if (!state.projectTypes.contains(owner) || !state.fieldAccesses.add(caller + '\n' + owner + '\n' + field)) return;
+        int line = node.getBegin().map(p -> p.line).orElse(0);
+        state.calls.add(new IndexArtifact.Call(caller, owner, "RESOLVED", truncate(field, 300), 0, line, "FIELD_ACCESS"));
     }
 
     /**
@@ -360,6 +402,27 @@ public final class JavaIndexer {
             if (member instanceof FieldDeclaration field) shape.append(printer.print(field)).append('\n');
         }
         return shape.toString();
+    }
+
+    /** Fields and enum constants with a hash of their own declaration, so readers of an unchanged field are not
+     * reported when another field of the class changes. */
+    private List<IndexArtifact.Field> fields(TypeDeclaration<?> type, State state) {
+        List<IndexArtifact.Field> fields = new ArrayList<>();
+        if (type instanceof EnumDeclaration e) {
+            e.getEntries().forEach(en -> fields.add(new IndexArtifact.Field(en.getNameAsString(), sha256(printer.print(en)))));
+        }
+        for (BodyDeclaration<?> member : type.getMembers()) {
+            if (!(member instanceof FieldDeclaration field)) continue;
+            StringBuilder common = new StringBuilder();
+            field.getAnnotations().forEach(a -> common.append(printer.print(a)).append('\n'));
+            field.getModifiers().forEach(m -> common.append(m.getKeyword().asString()).append(' '));
+            for (VariableDeclarator variable : field.getVariables()) {
+                fields.add(new IndexArtifact.Field(variable.getNameAsString(),
+                        sha256(common + variable.getType().asString() + ' ' + printer.print(variable))));
+            }
+        }
+        fields.forEach(f -> state.projectFieldNames.add(f.name()));
+        return fields.stream().sorted(Comparator.comparing(IndexArtifact.Field::name)).toList();
     }
 
     private static String kindWord(TypeDeclaration<?> type) {

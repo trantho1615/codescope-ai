@@ -84,6 +84,41 @@ class JavaIndexerTest {
     }
 
     @Test
+    void fieldAccessesAreClassEdgesNamedByField() {
+        // Static constant read by simple name, instance field read and written through this.
+        assertTrue(hasCall(PKG + "pricing.PriceCalculator#total(java.util.List)", PKG + "pricing.PriceCalculator",
+                "FIELD_ACCESS", "DEFAULT"));
+        assertTrue(hasCall(PKG + "pricing.DiscountPolicy#apply(java.math.BigDecimal,java.lang.String)",
+                PKG + "pricing.DiscountPolicy", "FIELD_ACCESS", "threshold"));
+        assertTrue(hasCall(PKG + "pricing.DiscountPolicy#<init>(java.math.BigDecimal)", PKG + "pricing.DiscountPolicy",
+                "FIELD_ACCESS", "threshold"));
+        // Locals and parameters with a field's name are not field accesses; one edge per member and field.
+        var accesses = base.calls().stream().filter(c -> "FIELD_ACCESS".equals(c.reason())).toList();
+        assertEquals(accesses.size(), accesses.stream().map(c -> c.caller() + c.callee() + c.name()).distinct().count());
+        assertTrue(accesses.stream().allMatch(c -> symbols.get(c.callee()).kind().equals("CLASS")));
+    }
+
+    @Test
+    void classesListFieldHashesThatChangeIndependently(@TempDir Path temp) throws IOException {
+        assertEquals(List.of("DEFAULT"), symbols.get(PKG + "pricing.PriceCalculator").fields().stream()
+                .map(IndexArtifact.Field::name).toList());
+        assertNull(symbols.get(PKG + "pricing.PriceCalculator#total(java.util.List)").fields());
+        copy(FIXTURE, temp);
+        Path file = temp.resolve("src/main/java/com/acme/orders/repo/OrderRepository.java");
+        Files.writeString(file, Files.readString(file).replace("    public Order save",
+                "    private final int capacity = 10;\n\n    public Order save"));
+        var head = index(temp);
+        var before = fieldHashes(symbols.get(PKG + "repo.OrderRepository"));
+        var after = fieldHashes(head.get(PKG + "repo.OrderRepository"));
+        assertEquals(before.get("store"), after.get("store"));
+        assertTrue(after.containsKey("capacity") && !before.containsKey("capacity"));
+    }
+
+    private static Map<String, String> fieldHashes(IndexArtifact.Symbol symbol) {
+        return symbol.fields().stream().collect(Collectors.toMap(IndexArtifact.Field::name, IndexArtifact.Field::hash));
+    }
+
+    @Test
     void unknownLibrariesAreReportedAsUnresolvedWithoutSourceText() {
         var unresolved = base.calls().stream().filter(c -> c.caller().equals(PKG + "report.ReportJob#run()")
                 && c.status().equals("UNRESOLVED")).toList();
@@ -153,6 +188,11 @@ class JavaIndexerTest {
     private static boolean hasCall(String caller, String callee, String reason) {
         return base.calls().stream().anyMatch(c -> c.caller().equals(caller) && callee.equals(c.callee())
                 && java.util.Objects.equals(reason, c.reason()));
+    }
+
+    private static boolean hasCall(String caller, String callee, String reason, String name) {
+        return base.calls().stream().anyMatch(c -> c.caller().equals(caller) && callee.equals(c.callee())
+                && java.util.Objects.equals(reason, c.reason()) && c.name().equals(name));
     }
 
     private static Map<String, IndexArtifact.Symbol> index(Path root) throws IOException {

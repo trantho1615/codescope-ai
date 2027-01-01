@@ -7,7 +7,7 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | Giai đoạn | Tiêu chí kết thúc | Trạng thái | Bằng chứng |
 |---|---|---|---|
 | 1. Nền tảng | event hợp lệ tạo một job; bản lặp không tạo thêm | ✅ (từ trước, đã gia cố) | `WebhookIT` |
-| 2. Lập chỉ mục Java | symbol ID ổn định, fixture có đầu ra dự kiến, lỗi thể hiện rõ | ✅ | `JavaIndexerTest` (11), ADR 0003 |
+| 2. Lập chỉ mục Java | symbol ID ổn định, fixture có đầu ra dự kiến, lỗi thể hiện rõ | ✅ | `JavaIndexerTest` (13), ADR 0003 |
 | 3. Đồ thị/tác động | fixture có đáp án, xử lý chu trình/overload | ✅ | `test_graph.py`, case `recursive-tiering`, `overload-specific-change` |
 | 4. Rủi ro + AI | luồng PR → báo cáo hoàn chỉnh | ✅ (LLM tùy chọn, chưa gọi API thật) | smoke E2E 29 check, ADR 0004/0007 |
 | 5. Test | không chạy test khi thiếu allowlist/cờ; lưu trạng thái | ⚠️ một phần: chọn test có; **runner chưa xây**, mọi test `SKIPPED`, DB/API từ chối kết quả "đã chạy" | `TEST_EXECUTION_DISABLED` trong `AnalysisLifecycleIT` |
@@ -36,6 +36,8 @@ Chưa chạy: deploy production; GitHub App thật; LLM thật; hướng dẫn t
 
 Cập nhật 31/12/2026 — benchmark mở rộng: thêm fixture `inventory-service` và 44 case **holdout** gán nhãn trước khi chạy (đáp án từ mô hình phụ thuộc viết tay `benchmark/labeling/inventory_labels.py`), tổng 58 case. `python benchmark/run_benchmark.py`: 58/58 đúng trạng thái/rule; trên holdout impact recall **0.79** (chưa đạt mục tiêu 0.85), test recall 0.88, endpoint recall 0.61, precision 1.00. Bỏ sót do độ sâu 3 (dispatch qua interface tốn một bước) và do đọc field không phải cạnh. Mặc định độ sâu giữ nguyên để holdout còn giá trị. Chi tiết: `benchmark-report.md`. `pytest` 63 pass; smoke 29/29.
 
+Cập nhật 31/12/2026 — cạnh đọc field (indexer 0.3.0, analysis 0.3.0): holdout impact recall 0.80, endpoint 0.63, test 0.90, precision 1.00; mọi bỏ sót còn lại do độ sâu 3. `mvn verify` indexer 13 test; `pytest` 65 pass (coverage 89%).
+
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
 - `/actuator/health` cũ luôn trả `UP` dù DB/broker chết → thay bằng Actuator liveness/readiness thật (DB + RabbitMQ), Prometheus metrics, healthcheck cho mọi container.
@@ -46,6 +48,7 @@ Cập nhật 31/12/2026 — benchmark mở rộng: thêm fixture `inventory-serv
 - Base image có CVE CRITICAL/HIGH đã có bản vá; `amqp-client` 5.30 và `guava` 33.6 có HIGH → vá.
 - CI cũ chạy trên mọi push, 1 job, không build/scan image, không CD → pipeline đầy đủ (ADR 0008).
 - Smoke không idempotent khi chạy lại (kịch bản outage dùng lại PR cũ) → PR ngẫu nhiên.
+- nginx của UI phân giải `backend` một lần lúc khởi động → khi container backend được tạo lại (IP mới), `/api` trả 502 cho tới khi restart UI (phát hiện 31/12 khi smoke) → phân giải qua DNS của Docker theo từng request (`resolver 127.0.0.11`).
 
 ## Giới hạn còn lại
 
@@ -55,4 +58,4 @@ Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (�
 
 1. Push lên GitHub theo `CI-CD.md` để có lần chạy CI/CD thật, chụp bằng chứng.
 2. Tạo GitHub App thử nghiệm với một repo fixture riêng, bật `SOURCE_MODE=github` + `CHECKS_ENABLED=true` ở môi trường development.
-3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: fixture multi-module Maven + Spring DI, repo thật; cạnh đọc field; thử bỏ tính bước dispatch vào độ sâu và đo trên holdout mới.
+3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: fixture multi-module Maven + Spring DI, repo thật; thử bỏ tính bước dispatch vào độ sâu và đo trên holdout mới. (Cạnh đọc field: xong, 31/12.)
