@@ -25,15 +25,22 @@ LOG_DIR="${DEPLOY_LOG_DIR:-$ROOT/deploy-logs}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/codescope-backups}"
 SMOKE_MODE="${SMOKE_MODE:-full}"
 mkdir -p "$LOG_DIR"
-export IMAGE_REGISTRY DEPLOY_ENVIRONMENT="$ENVIRONMENT" COMPOSE_PROFILES="${COMPOSE_PROFILES:-}"
+# The isolated test runner (ADR 0009) only starts when the environment file enables it, and only for releases
+# that ship a test-sandbox image: a rollback to an older release runs it without the runner.
+RUNNER_WANTED=false
+if grep -qx 'RUNNER_ENABLED=true' "$ENV_FILE"; then RUNNER_WANTED=true; fi
+BASE_PROFILES="${COMPOSE_PROFILES:-}"
+export IMAGE_REGISTRY DEPLOY_ENVIRONMENT="$ENVIRONMENT" COMPOSE_PROFILES="$BASE_PROFILES" RUNNER_ENABLED=false
 
 log() { printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ENVIRONMENT" "$*" | tee -a "$LOG_DIR/deploy.log"; }
+# Shell variables win over --env-file in compose interpolation, so RUNNER_ENABLED here decides per release.
 compose() { IMAGE_TAG="$1" VCS_REF="$1" docker compose -p "$PROJECT" -f "$ROOT/compose.yaml" --env-file "$ENV_FILE" "${@:2}"; }
 
 smoke() {
   local tag="$1"
   log "smoke test ($SMOKE_MODE) against sha-${tag#sha-}"
-  MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" --env-file "$HOST_ENV_FILE" -v "$HOST_ROOT:/repo:ro" -w /repo \
+  MSYS_NO_PATHCONV=1 docker run --rm --network "${PROJECT}_default" --env-file "$HOST_ENV_FILE" \
+    -e RUNNER_ENABLED="$RUNNER_ENABLED" -v "$HOST_ROOT:/repo:ro" -w /repo \
     "$IMAGE_REGISTRY/analyzer:$tag" \
     python scripts/smoke.py --backend http://backend:8080 --ui http://frontend:8080 --mode "$SMOKE_MODE" \
     2>&1 | tee -a "$LOG_DIR/smoke.log"
@@ -43,6 +50,22 @@ release() {
   local tag="$1"
   log "pulling $IMAGE_REGISTRY/{backend,analyzer,frontend}:$tag"
   compose "$tag" pull --quiet backend analyzer-api worker frontend
+  RUNNER_ENABLED=false COMPOSE_PROFILES="$BASE_PROFILES"
+  if [[ "$RUNNER_WANTED" == true ]]; then
+    # Sandboxes are started by the runner through the Docker API, which cannot pull: fetch the image here.
+    if docker pull --quiet "$IMAGE_REGISTRY/test-sandbox:$tag" >/dev/null 2>&1; then
+      log "pulled $IMAGE_REGISTRY/test-sandbox:$tag; enabling the test runner"
+      RUNNER_ENABLED=true COMPOSE_PROFILES="${BASE_PROFILES:+$BASE_PROFILES,}runner"
+      compose "$tag" pull --quiet docker-socket-proxy
+    else
+      log "WARNING: no test-sandbox image for $tag (release older than ADR 0009?); starting without the runner"
+    fi
+  fi
+  export RUNNER_ENABLED COMPOSE_PROFILES
+  if [[ "$RUNNER_ENABLED" != true ]]; then
+    # Services outside the active profiles are not orphans to compose: stop a runner left by a newer release.
+    COMPOSE_PROFILES=runner compose "$tag" rm --stop --force test-runner docker-socket-proxy >/dev/null 2>&1 || true
+  fi
   log "starting $PROJECT with $tag"
   compose "$tag" up -d --no-build --remove-orphans --wait --wait-timeout 300
 }

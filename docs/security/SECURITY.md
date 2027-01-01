@@ -1,4 +1,4 @@
-# Ranh giới bảo mật (cập nhật 08/12/2026)
+# Ranh giới bảo mật (cập nhật 01/01/2027)
 
 Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công khai**: chưa có đăng nhập người dùng thật.
 
@@ -9,7 +9,9 @@ Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công 
 | Webhook GitHub | không tin cậy | HMAC-SHA256 trên raw body, so sánh thời gian hằng, ≤ 1 MiB, allowlist cặp installation/repository, chỉ 3 action |
 | Source repository, tên symbol, tiêu đề PR | không tin cậy, chỉ là dữ liệu | không build/chạy; giải nén chỉ `.java`/`pom.xml`, bỏ link/`..`; giới hạn kích thước; indexer là tiến trình con argv cố định, timeout, `-Xmx1g`; không log thông báo parser (trích source) |
 | Worker | tin cậy một phần | token riêng chỉ cho `/internal/**`; token GitHub nhận được chỉ đọc 1 repo, 1 giờ; không truy cập DB |
-| Kết quả worker | kiểm tra lại | validate cùng JSON Schema ở backend; từ chối test không phải SKIPPED, finding LLM tự nhận đã xác minh, cạnh đồ thị trỏ ra ngoài run; ghi nguyên tử |
+| Kết quả worker | kiểm tra lại | validate cùng JSON Schema ở backend; test đã chạy phải có digest image sandbox (contract + backend + DB CHECK); từ chối finding LLM tự nhận đã xác minh, cạnh đồ thị trỏ ra ngoài run; ghi nguyên tử |
+| Test runner (ADR 0009) | tin cậy một phần, bề mặt nhỏ | tắt mặc định; chỉ repo trong allowlist; không giữ DB/broker/GitHub credentials, không ở mạng `default`; token riêng; gọi Docker qua socket-proxy chỉ mở containers/volumes/images |
+| Code test chạy trong sandbox | không tin cậy | container mới mỗi lần: không mạng, rootfs read-only, `CapDrop=ALL`, `no-new-privileges`, user 10001, 256 PID, 1 GB, 1 CPU, 180 s, không mount host; Maven offline từ repository read-only trong image; báo cáo parse bằng `defusedxml`, có giới hạn kích thước; log lọc ký tự điều khiển, ≤ 4000 ký tự |
 | LLM | không tin cậy | mặc định tắt; chỉ gửi khóa/chữ ký/đường đi, che secret; đầu ra sai schema hoặc trích tham chiếu không tồn tại bị loại toàn bộ; luôn là HYPOTHESIS |
 | Người dùng API | dev token | bearer token riêng với worker token; mọi truy vấn lọc theo allowlist **trong SQL** → ID đoán được vẫn trả 404 (đã test IDOR) |
 
@@ -20,7 +22,7 @@ Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công 
 - Probe `/actuator/health/*` không cần token nhưng không trả chi tiết; `/actuator/prometheus` không cần token (chỉ trong mạng nội bộ/loopback).
 - Image: phiên bản pin cụ thể, vá OS lúc build, gỡ `pip/setuptools` khỏi runtime analyzer; Trivy chặn CRITICAL có bản vá trong CI; SBOM + provenance khi push; quét lại hàng tuần.
 - Secret chỉ từ biến môi trường/GitHub Environment secrets; env file deploy quyền 600 trong thư mục tạm của runner và bị xóa sau job. GitHub Action pin theo SHA.
-- Không mount Docker socket vào container ứng dụng.
+- Không mount Docker socket vào container ứng dụng. Ngoại lệ duy nhất là `docker-socket-proxy` (profile `runner`, mount read-only, mạng nội bộ) mà chỉ `test-runner` gọi tới.
 
 ## Rủi ro còn lại
 
@@ -29,4 +31,4 @@ Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công 
 - Self-hosted runner có quyền Docker trên host: chỉ dùng cho repo riêng, không cho PR từ fork.
 - Thứ tự webhook không được đối chiếu với GitHub API (ADR 0005).
 - Backup DB nằm cùng host.
-- Runner chạy test cô lập (đặc tả §7) chưa tồn tại; thực thi test vẫn tắt hoàn toàn.
+- Runner chạy test (ADR 0009): socket-proxy không lọc nội dung lệnh tạo container, nên nếu `test-runner` bị chiếm thì vẫn tạo được container privileged. Ranh giới cô lập là container `runc` trong VM WSL2, không phải gVisor/VM riêng. Chỉ đưa repo mình sở hữu vào allowlist.

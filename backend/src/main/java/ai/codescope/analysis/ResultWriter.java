@@ -106,16 +106,21 @@ class ResultWriter {
     private void tests(UUID run, JsonNode tests) {
         List<Object[]> rows = new ArrayList<>();
         for (JsonNode t : tests) {
-            if (!t.path("status").asString().equals("SKIPPED")) {
-                // No isolated runner exists, so an executed status cannot be genuine (ADR 0006).
-                throw new ApiException(400, "TEST_EXECUTION_DISABLED", "Only SKIPPED test results are accepted");
+            String status = t.path("status").asString();
+            String digest = text(t, "runnerImageDigest");
+            // The contract already requires it; kept here so no code path can store an executed result
+            // that does not name the sandbox image which produced it (ADR 0009).
+            if (!status.equals("SKIPPED") && digest == null) {
+                throw new ApiException(400, "INVALID_RESULT", "Executed tests must name the runner image");
             }
-            rows.add(new Object[] {UUID.randomUUID(), run, t.path("testIdentifier").asString(), "SKIPPED",
-                    t.path("reason").asString(), json.writeValueAsString(t.path("selectedBecause"))});
+            rows.add(new Object[] {UUID.randomUUID(), run, t.path("testIdentifier").asString(), status,
+                    t.path("reason").asString(), json.writeValueAsString(t.path("selectedBecause")),
+                    integer(t, "durationMs"), integer(t, "exitCode"), text(t, "logExcerpt"), digest, text(t, "baseline")});
         }
         db.batchUpdate("""
-                INSERT INTO test_executions(id, analysis_run_id, test_identifier, status, reason, selected_because)
-                VALUES (?,?,?,?,?,?::jsonb)""", rows);
+                INSERT INTO test_executions(id, analysis_run_id, test_identifier, status, reason, selected_because,
+                duration_ms, exit_code, log_excerpt_sanitized, runner_image_digest, baseline_status)
+                VALUES (?,?,?,?,?,?::jsonb,?,?,?,?,?)""", rows);
     }
 
     private void llm(UUID run, JsonNode calls) {

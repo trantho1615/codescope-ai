@@ -133,11 +133,20 @@ export interface Finding {
   evidence: Evidence[];
 }
 
+export type TestStatus = "PASS" | "FAIL" | "ERROR" | "TIMEOUT" | "SKIPPED";
+
 export interface TestSelection {
   testIdentifier: string;
-  status: string;
+  status: TestStatus;
   reason: string;
   selectedBecause: string[];
+  /** Present only for tests the isolated runner executed (ADR 0009). */
+  durationMs?: number | null;
+  exitCode?: number | null;
+  logExcerpt?: string | null;
+  runnerImageDigest?: string | null;
+  /** Base-commit result of a test that failed on the head commit. */
+  baseline?: TestStatus | "NOT_PRESENT" | null;
 }
 
 export class ApiError extends Error {

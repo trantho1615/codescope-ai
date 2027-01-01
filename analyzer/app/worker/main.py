@@ -22,6 +22,7 @@ from jsonschema import ValidationError
 
 from app.config import Settings
 from app.contracts import schemas
+from app.execution.client import RunnerClient, SnapshotExecutor
 from app.indexing.indexer import IndexerError
 from app.indexing.source import FixtureSourceProvider, GitHubTarballProvider, SourceError
 from app.llm.providers import provider_from_settings
@@ -141,6 +142,12 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
         source = make_source(start, settings, client)
         base = source.materialize(event["baseSha"], work / "base")
         head = source.materialize(event["headSha"], work / "head")
+        executor = None
+        if settings.runner.allows(start["source"]):
+            runner = RunnerClient(
+                client, settings.runner.url, settings.runner.token, settings.runner.timeout_s
+            )
+            executor = SnapshotExecutor(runner, head, base, event["runId"])
         return analyze_snapshots(
             base,
             head,
@@ -150,6 +157,8 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
             java=settings.java_bin,
             limits=settings.limits,
             provider=provider,
+            test_executor=executor,
+            max_tests=settings.runner.max_tests,
         )
     except (SourceError, IndexerError) as error:
         LOG.warning("analysis_failed runId=%s code=%s", event["runId"], error.code)
@@ -243,7 +252,9 @@ def main():
 
         channel.basic_consume(QUEUE, on_message_callback=consume, auto_ack=False)
         metrics.READY.set(1)
-        LOG.info("worker_ready queue=%s llm=%s", QUEUE, settings.llm.provider)
+        LOG.info(
+            "worker_ready queue=%s llm=%s runner=%s", QUEUE, settings.llm.provider, settings.runner.enabled
+        )
         while connection.is_open and channel.is_open and not failed.is_set():
             time.sleep(1)
         metrics.READY.set(0)

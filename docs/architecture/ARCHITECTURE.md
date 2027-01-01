@@ -14,7 +14,9 @@ flowchart LR
   W -->|tarball theo SHA hoặc fixture| SRC[Snapshot base + head]
   W -->|subprocess, timeout| IDX[java-indexer CLI<br/>JavaParser + Symbol Solver]
   IDX --> DIFF[Diff theo bodyHash] --> GRAPH[Đồ thị + BFS ngược depth 3]
-  GRAPH --> RULES[Quy tắc xác định + heuristic-v1]
+  GRAPH --> RULES[Quy tắc xác định + heuristic-v2]
+  W -.RUNNER_ENABLED + allowlist.-> TR[test-runner]
+  TR -->|Engine API qua socket-proxy| SB[Sandbox không mạng<br/>mvn -o test]
   RULES -.LLM_ENABLED.-> LLM[LLM có kiểm tham chiếu]
   RULES --> W
   W -->|AnalysisResultV1| BE --> PG
@@ -30,6 +32,7 @@ flowchart LR
 | `backend` | Java 25, Spring Boot 4.1, JDBC, Flyway | webhook HMAC, lưu trữ, phân quyền, điều phối, chuyển trạng thái, API đọc, GitHub App (token, Check Run) | không parse code bên ngoài |
 | `java-indexer` | JavaParser 3.28.2 | AST, khóa symbol, lời gọi, override, endpoint Spring | không chạy build/test |
 | `analyzer` (worker + API) | Python 3.13 | lấy snapshot, gọi indexer, diff, đồ thị, rule, điểm, LLM tùy chọn | không sở hữu bảng DB, không phân giải Java |
+| `test-runner` (profile `runner`) | Python 3.13 (image analyzer) + `docker-socket-proxy` | chạy test được chọn trong sandbox `test-sandbox` không mạng, parse báo cáo surefire (ADR 0009) | không giữ secret, không truy cập DB, không chạy repo ngoài allowlist |
 | `frontend` | React 19 + TS, nginx | danh sách repo/PR, báo cáo run, đồ thị tác động, feedback | không có đăng nhập production |
 | PostgreSQL 18 | | nguồn chuẩn trạng thái | |
 | RabbitMQ 4.4 | | giao event at-least-once, DLQ | không phải nguồn trạng thái |
@@ -52,7 +55,7 @@ Mọi chuyển trạng thái ghi vào `run_transitions`. Chi tiết: ADR 0005.
 
 ## Dữ liệu
 
-Flyway `V1` (6 bảng Phase 1) và `V2` (kết quả phân tích): `code_changes`, `graph_nodes`, `graph_edges` (khóa ngoại ghép đảm bảo hai đầu cạnh cùng run), `findings`, `evidence`, `test_executions` (chỉ SKIPPED khi chưa có runner — có CHECK), `finding_feedback` (append-only), `llm_invocations`, `users`, `run_transitions`. Chỉ lưu **đồ thị con chịu tác động** của mỗi run, không lưu cả đồ thị repository, để kết quả có giới hạn (≤ 5 000 node).
+Flyway `V1` (6 bảng Phase 1) và `V2` (kết quả phân tích): `code_changes`, `graph_nodes`, `graph_edges` (khóa ngoại ghép đảm bảo hai đầu cạnh cùng run), `findings`, `evidence`, `test_executions` (PASS/FAIL/ERROR/TIMEOUT chỉ khi có digest image sandbox — có CHECK; `V3` thêm `baseline_status`), `finding_feedback` (append-only), `llm_invocations`, `users`, `run_transitions`. Chỉ lưu **đồ thị con chịu tác động** của mỗi run, không lưu cả đồ thị repository, để kết quả có giới hạn (≤ 5 000 node).
 
 ## Contract giữa tiến trình
 

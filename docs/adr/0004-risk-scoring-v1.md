@@ -17,7 +17,7 @@ Mức: `<30 LOW`, `30–59 MEDIUM`, `60–79 HIGH`, `≥80 CRITICAL`.
 
 ## Chính sách thiếu dữ liệu
 
-- Test chưa bao giờ được chạy nên điểm luôn `complete=false`, `missing` chứa `testExecution`; khi index không đầy đủ (file parse lỗi, vượt giới hạn) thêm `partialIndex`.
+- (v1) Test chưa bao giờ được chạy nên điểm luôn `complete=false`, `missing` chứa `testExecution`; từ `heuristic-v2` (ADR 0009) T dùng kết quả test đã chạy và điểm chỉ `complete=true` khi mọi test được chọn đã chạy; khi index không đầy đủ (file parse lỗi, vượt giới hạn) thêm `partialIndex`.
 - Vì "không tìm thấy test" **không phải** bằng chứng "không có test" (đặc tả §6.5) nên T không bao giờ là 1.0; và vì test tìm thấy chưa chạy nên T không bao giờ dưới 0.5.
 - "Symbol có thể gây hồi quy" = symbol production bị sửa, hoặc mới thêm **và đã có caller**. Vì code mới chưa ai gọi thì không thể làm hỏng hành vi cũ nên không làm tăng T. Trước khi có quy tắc này, benchmark cho thấy thêm một method không dùng được 30 điểm, ngang với sửa logic giảm giá (33) — xếp hạng sai; sau sửa còn 2.
 - Run `FAILED` có `risk = null`; giao diện hiển thị "not scored" thay vì 0.

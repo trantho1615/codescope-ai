@@ -141,8 +141,15 @@
           "testIdentifier": {"$ref": "#/$defs/key"},
           "status": {"enum": ["PASS", "FAIL", "ERROR", "TIMEOUT", "SKIPPED"]},
           "reason": {"type": "string", "maxLength": 300},
-          "selectedBecause": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/key"}}
-        }
+          "selectedBecause": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/key"}},
+          "durationMs": {"type": ["integer", "null"], "minimum": 0, "description": "Executed tests only (ADR 0009)."},
+          "exitCode": {"type": ["integer", "null"], "description": "Exit code of the sandbox run that executed the test."},
+          "logExcerpt": {"type": "string", "maxLength": 4000, "description": "Sanitised tail of the sandbox build output; failed or errored tests only."},
+          "runnerImageDigest": {"type": "string", "minLength": 1, "maxLength": 100, "description": "Required whenever status is not SKIPPED."},
+          "baseline": {"enum": ["PASS", "FAIL", "ERROR", "TIMEOUT", "SKIPPED", "NOT_PRESENT"], "description": "Base-commit result of a test that failed on the head commit."}
+        },
+        "if": {"properties": {"status": {"not": {"const": "SKIPPED"}}}},
+        "then": {"required": ["runnerImageDigest"]}
       }
     },
     "llmInvocations": {

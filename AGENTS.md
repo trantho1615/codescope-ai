@@ -8,7 +8,7 @@
 - Backend Java sở hữu metadata, lưu trữ, phân quyền, điều phối, chuyển trạng thái và credentials GitHub App. Tổ chức theo miền nghiệp vụ (`github`, `analysis`, `repository`, `findings`, `outbox`, `auth`). Dùng constructor injection.
 - `java-indexer` (CLI) chịu trách nhiệm AST và phân giải ngữ nghĩa Java. Không phân tích cú pháp Java bằng Python.
 - Python (worker) lấy snapshot, gọi indexer, dựng đồ thị, áp quy tắc rủi ro và LLM tùy chọn; giao tiếp qua event/HTTP có phiên bản; không truy cập bảng của backend.
-- Vẫn cấm: chạy code/test/Maven của repository được phân tích khi chưa có runner cô lập (đặc tả §7), gọi LLM khi `LLM_ENABLED=false`, công bố đánh giá hay "đã xác minh" không có bằng chứng, thêm dịch vụ mới (Redis, vector DB, Kubernetes…) khi chưa có ADR.
+- Vẫn cấm: chạy code/test/Maven của repository được phân tích ngoài runner cô lập (ADR 0009) hoặc cho repository không nằm trong allowlist, gọi LLM khi `LLM_ENABLED=false`, công bố đánh giá hay "đã xác minh" không có bằng chứng, thêm dịch vụ mới (Redis, vector DB, Kubernetes…) khi chưa có ADR.
 
 ## Ngôn ngữ tài liệu
 
@@ -25,7 +25,7 @@
 - HMAC webhook phải dùng raw bytes và so sánh thời gian hằng trước khi parse JSON. Giới hạn kích thước đầu vào. Không log payload thô, credentials hoặc nội dung exception tùy ý.
 - Xác thực API người dùng và callback worker bằng credentials riêng. Giới hạn cặp installation/repository theo allowlist cấu hình. Token local chỉ dành cho phát triển; chưa hỗ trợ triển khai công khai.
 - Database là nguồn chuẩn về trạng thái. Lưu delivery/run/outbox trong cùng transaction. Publish với confirm, mandatory routing và message persistent. Luôn xử lý khả năng delivery/message lặp; không hứa hẹn truyền tải exactly-once.
-- Không bịa điểm rủi ro, findings, kết quả test hay trạng thái xác minh: test chưa chạy luôn là `SKIPPED`, finding từ LLM luôn là `HYPOTHESIS`, điểm luôn ghi rõ `complete=false` khi thiếu dữ liệu.
+- Không bịa điểm rủi ro, findings, kết quả test hay trạng thái xác minh: test chưa chạy luôn là `SKIPPED`, test đã chạy luôn kèm digest image sandbox, finding từ LLM luôn là `HYPOTHESIS`, điểm luôn ghi rõ `complete=false` khi thiếu dữ liệu.
 - Dùng timestamp UTC và UUID cho định danh nội bộ. Secrets chỉ lấy qua biến môi trường. `.env.example` chỉ chứa giá trị mẫu.
 
 ## Kiểm chứng và bàn giao

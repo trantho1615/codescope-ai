@@ -10,7 +10,7 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | 2. Lập chỉ mục Java | symbol ID ổn định, fixture có đầu ra dự kiến, lỗi thể hiện rõ | ✅ | `JavaIndexerTest` (13), ADR 0003 |
 | 3. Đồ thị/tác động | fixture có đáp án, xử lý chu trình/overload | ✅ | `test_graph.py`, case `recursive-tiering`, `overload-specific-change` |
 | 4. Rủi ro + AI | luồng PR → báo cáo hoàn chỉnh | ✅ (LLM tùy chọn, chưa gọi API thật) | smoke E2E 29 check, ADR 0004/0007 |
-| 5. Test | không chạy test khi thiếu allowlist/cờ; lưu trạng thái | ⚠️ một phần: chọn test có; **runner chưa xây**, mọi test `SKIPPED`, DB/API từ chối kết quả "đã chạy" | `TEST_EXECUTION_DISABLED` trong `AnalysisLifecycleIT` |
+| 5. Test | không chạy test khi thiếu allowlist/cờ; lưu trạng thái | ✅ (01/01/2027) runner cô lập: tắt mặc định, chỉ repo trong allowlist, sandbox không mạng; so với base để tạo `TEST_REGRESSION`; test chưa chạy vẫn `SKIPPED` | ADR 0009, `test_sandbox*.py`, `test_execution.py`, `AnalysisLifecycleIT`, smoke có runner 27 check |
 | 6. Trải nghiệm | dashboard, GitHub Checks, phản hồi | ✅ UI + feedback; ⚠️ Checks chỉ kiểm với GitHub giả lập | `App.test.tsx`, `CheckRunPublisherTest`, `GitHubAppClientTest` |
 | 7. Gia cố | so sánh phương án cơ sở, telemetry, test phục hồi/bảo mật | ✅ A vs B (C chưa chạy); metrics + alert; broker outage; IDOR; tarball độc hại | `benchmark-report.md`, `alerts.yml` |
 | 8. Portfolio | CI/CD, triển khai, tài liệu | ✅ CI/CD viết xong, CD diễn tập cục bộ; ⚠️ **chưa chạy trên GitHub** (chưa có remote) | `CI-CD.md`, log diễn tập |
@@ -38,6 +38,18 @@ Cập nhật 31/12/2026 — benchmark mở rộng: thêm fixture `inventory-serv
 
 Cập nhật 31/12/2026 — cạnh đọc field (indexer 0.3.0, analysis 0.3.0): holdout impact recall 0.80, endpoint 0.63, test 0.90, precision 1.00; mọi bỏ sót còn lại do độ sâu 3. `mvn verify` indexer 13 test; `pytest` 65 pass (coverage 89%).
 
+Cập nhật 01/01/2027: thêm runner chạy test cô lập (ADR 0009, đặc tả §7 / P1-1).
+- **Kiến trúc:** `test-runner` không giữ secret nào và gọi Docker qua `docker-socket-proxy`. Sandbox `test-sandbox` không có mạng, chạy Maven offline. Test FAIL được chạy lại trên base, rồi chấm điểm `heuristic-v2`.
+- **Lệnh đã chạy trên Windows 11 + Docker Desktop, kèm kết quả:**
+  - `mvn -B verify -Pintegration`: 13 indexer, 18 unit, 18 integration, 0 lỗi.
+  - pytest: 122 pass, 3 skip (test Docker, chạy riêng), coverage 91%.
+  - `RUNNER_DOCKER_TESTS=true pytest -m docker`: 3 pass (PASS, không mạng, timeout + dọn dẹp).
+  - vitest: 15 pass. ruff, eslint, tsc, actionlint, hadolint đều sạch.
+  - Benchmark: số liệu không đổi (chạy tĩnh).
+  - Smoke trên DB mới: tắt runner 29/29 (kể cả mất broker), bật runner 27/27. `discount-body-change` làm `DiscountPolicyTest` FAIL ở head, PASS ở base, và được ghi `TEST_REGRESSION` mức `TEST_SUPPORTED`. Điểm 51 MEDIUM, `testRisk` 1.0, `complete=true`. Không còn container hay volume sandbox nào sót lại.
+- **Sửa fixture:** pom của fixture trước đây không build được (thiếu JUnit, spring-web, micrometer), nên đã bổ sung. Nhãn và số liệu benchmark không đổi.
+- **Chưa chạy:** CI/CD trên GitHub với runner, và bật runner ở môi trường development/production (cần biến `RUNNER_ENABLED`, secret `RUNNER_TOKEN`).
+
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
 - `/actuator/health` cũ luôn trả `UP` dù DB/broker chết → thay bằng Actuator liveness/readiness thật (DB + RabbitMQ), Prometheus metrics, healthcheck cho mọi container.
@@ -52,7 +64,7 @@ Cập nhật 31/12/2026 — cạnh đọc field (indexer 0.3.0, analysis 0.3.0):
 
 ## Giới hạn còn lại
 
-Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (độ chính xác), ADR 0003 (giới hạn phân giải Java), ADR 0005 (thứ tự webhook). Quan trọng nhất: chưa có đăng nhập production, chưa có runner test cô lập, bộ benchmark nhỏ và do chính dự án viết.
+Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (độ chính xác), ADR 0003 (giới hạn phân giải Java), ADR 0005 (thứ tự webhook). Quan trọng nhất: chưa có đăng nhập production, runner test chỉ cô lập ở mức container (ADR 0009), bộ benchmark nhỏ và do chính dự án viết.
 
 ## Việc nhỏ nhất tiếp theo
 

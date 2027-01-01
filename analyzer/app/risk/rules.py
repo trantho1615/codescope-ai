@@ -316,3 +316,58 @@ def unresolved_rule(diff: DiffResult, graph: CodeGraph) -> list[dict]:
             ],
         )
     ]
+
+
+def test_execution_rule(tests: list[dict], verdicts: dict[str, str], graph: CodeGraph) -> list[dict]:
+    """Findings from executed tests (ADR 0009). Only a base-PASS/head-FAIL pair is TEST_SUPPORTED: a failing
+    test alone does not prove that this change caused it (spec §6.7)."""
+    findings = []
+    for entry in tests:
+        verdict = verdicts.get(entry["testIdentifier"])
+        if verdict not in ("REGRESSION", "NEW_FAILING"):
+            continue
+        test = entry["testIdentifier"]
+        symbol = graph.symbols.get(test, {})
+        changed = entry["selectedBecause"]
+        names = ", ".join(_short(k) for k in changed[:MAX_LISTED])
+        payload = {
+            "test": test,
+            "status": entry["status"],
+            "baseline": entry.get("baseline"),
+            "changedSymbols": changed,
+            "durationMs": entry.get("durationMs"),
+            "runnerImageDigest": entry.get("runnerImageDigest"),
+            "failure": entry["reason"],
+        }
+        evidence = [{"evidenceType": "TEST_RESULT", "sourceRef": test, "payload": payload}]
+        if verdict == "REGRESSION":
+            finding = _finding(
+                "TEST_REGRESSION",
+                f"Test regression: {_short(test)} passes on the base and fails with this change",
+                f"{_short(test)} was selected because it reaches {names}. It passed on the base commit and "
+                "fails on the head commit in the same isolated sandbox image, so the failure is traceable to "
+                "this change. A flaky test could still produce this pattern; tests are not retried.",
+                "HIGH",
+                "HIGH",
+                "TEST_SUPPORTED",
+                evidence,
+                file=symbol.get("file"),
+                start=symbol.get("startLine"),
+                end=symbol.get("endLine"),
+            )
+        else:
+            finding = _finding(
+                "NEW_TEST_FAILING",
+                f"New test fails: {_short(test)}",
+                f"{_short(test)} does not exist on the base commit and fails on the head commit. There is no "
+                "baseline to compare with, so this shows a failing test, not a proven regression.",
+                "MEDIUM",
+                "MEDIUM",
+                "STATIC_SUPPORTED",
+                evidence,
+                file=symbol.get("file"),
+                start=symbol.get("startLine"),
+                end=symbol.get("endLine"),
+            )
+        findings.append(finding)
+    return findings

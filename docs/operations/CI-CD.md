@@ -23,7 +23,7 @@ CI chỉ chạy cho PR (và chạy tay), không chạy lại khi push vào `deve
 | Java tests (unit + integration) | `mvn verify -Pintegration` với service container PostgreSQL 18.7 + RabbitMQ 4.4.1 thật | không thay DB thật bằng H2 (AGENTS.md) |
 | Python tests, contracts and benchmark | benchmark, pytest với coverage ≥ 80%, validate event do Java publish, mẫu contract tái lập được | phát hiện lệch contract giữa hai ngôn ngữ |
 | Frontend tests and build | vitest + build | |
-| Images, scan and end-to-end | build 3 image, Trivy (fail khi có CRITICAL đã có bản vá), SBOM, dựng stack từ chính image đó, `smoke.py --broker-outage` | kiểm thứ sẽ được deploy, không phải code nguồn |
+| Images, scan and end-to-end | build 4 image (kể cả `test-sandbox`), Trivy (fail khi có CRITICAL đã có bản vá), test sandbox thật (`pytest -m docker`), SBOM, dựng stack từ chính image đó, `smoke.py --broker-outage`, rồi bật profile `runner` và smoke lại (phải thấy `TEST_REGRESSION`) | kiểm thứ sẽ được deploy, không phải code nguồn |
 
 Mỗi job ghi bảng kết quả vào Job Summary và upload báo cáo/log làm artifact 14 ngày. Action được pin theo commit SHA vì tag (`@v4`) có thể bị dời sang code khác; Dependabot cập nhật SHA hàng tuần.
 
@@ -64,11 +64,11 @@ workflow_dispatch(environment, ref) ──► deploy lại / rollback bất kỳ
 ```
 
 1. **Plan**: xác định môi trường, SHA, danh sách commit kể từ `<env>-last-good` → Job Summary.
-2. **Build**: build và push `ghcr.io/<owner>/codescope/{backend,analyzer,frontend}:sha-<commit>` kèm provenance + SBOM; bỏ qua image đã tồn tại (rollback không build lại).
+2. **Build**: build và push `ghcr.io/<owner>/codescope/{backend,analyzer,frontend,test-sandbox}:sha-<commit>` kèm provenance + SBOM; bỏ qua image đã tồn tại (rollback không build lại).
 3. **Deploy** (`scripts/deploy.sh`, `concurrency` theo môi trường, không hủy giữa chừng):
    - ghi env file từ secret/biến của environment (quyền 600, xóa sau job);
    - production: `pg_dump` vào `~/codescope-backups` (giữ 10 bản mới nhất);
-   - `docker compose pull` + `up --wait` (mọi dịch vụ có healthcheck);
+   - `docker compose pull` + `up --wait` (mọi dịch vụ có healthcheck); khi biến environment `RUNNER_ENABLED=true` (kèm secret `RUNNER_TOKEN`, biến `RUNNER_REPOSITORY_ALLOWLIST`) thì pull thêm `test-sandbox` và bật profile `runner` (ADR 0009);
    - smoke chạy **bên trong** mạng compose bằng image analyzer: chế độ `full` (webhook fixture tới báo cáo) hoặc `readonly` khi môi trường dùng repo GitHub thật;
    - thành công → dời tag `<env>-last-good`; thất bại → tự rollback về `<env>-last-good`, smoke lại, **job vẫn đỏ**;
    - upload log 90 ngày, comment ✅/❌ lên commit, Slack nếu có secret `SLACK_WEBHOOK_URL`.

@@ -83,6 +83,31 @@ class AnalysisLifecycleIT extends IntegrationBase {
         assertEquals(3, db.queryForObject("SELECT count(*) FROM run_transitions WHERE analysis_run_id=?", Integer.class, run));
     }
 
+    @Test void executedTestsAreStoredWithBaselineAndDigest() throws Exception {
+        UUID run = webhook(null);
+        assertEquals(200, start(run, eventOf(run)));
+        var body = result(run);
+        var test = (ObjectNode) body.withArray("tests").get(0);
+        test.put("status", "FAIL").put("reason", "expected 3").put("durationMs", 41).put("exitCode", 1)
+                .put("logExcerpt", "[ERROR] expected 3").put("runnerImageDigest", "sha256:" + "a".repeat(64))
+                .put("baseline", "PASS");
+        assertEquals(204, submit(run, body).statusCode());
+        var view = get("/api/v1/analyses/" + run);
+        assertTrue(view.path("testsExecuted").asBoolean());
+        assertFalse(view.path("limitations").asString().contains("tests were not executed"));
+        var tests = get("/api/v1/analyses/" + run + "/tests");
+        assertTrue(tests.path("executed").asBoolean());
+        var stored = tests.path("tests").get(0);
+        assertEquals("FAIL", stored.path("status").asString());
+        assertEquals("PASS", stored.path("baseline").asString());
+        assertEquals(41, stored.path("durationMs").asInt());
+        assertEquals(1, stored.path("exitCode").asInt());
+        assertEquals("[ERROR] expected 3", stored.path("logExcerpt").asString());
+        assertEquals("sha256:" + "a".repeat(64), stored.path("runnerImageDigest").asString());
+        assertEquals("SKIPPED", tests.path("tests").get(1).path("status").asString());
+        assertTrue(tests.path("tests").get(1).path("baseline").isNull());
+    }
+
     @Test void staleEventsAndOutOfOrderCallsAreRejected() throws Exception {
         UUID run = webhook(null);
         assertEquals(409, start(run, UUID.randomUUID().toString()));
@@ -100,9 +125,9 @@ class AnalysisLifecycleIT extends IntegrationBase {
         var badEdge = result(run);
         ((ObjectNode) badEdge.withArray("edges").get(0)).put("target", "com.example.Missing#x()");
         assertEquals("INVALID_RESULT_GRAPH", json.readTree(submit(run, badEdge).body()).path("code").asString());
-        var executed = result(run);
-        ((ObjectNode) executed.withArray("tests").get(0)).put("status", "PASS");
-        assertEquals("TEST_EXECUTION_DISABLED", json.readTree(submit(run, executed).body()).path("code").asString());
+        var executedWithoutDigest = result(run);
+        ((ObjectNode) executedWithoutDigest.withArray("tests").get(0)).put("status", "PASS");
+        assertEquals("INVALID_CONTRACT", json.readTree(submit(run, executedWithoutDigest).body()).path("code").asString());
         var llmClaim = result(run);
         ((ObjectNode) llmClaim.withArray("findings").get(0)).put("source", "LLM").put("verificationStatus", "STATIC_SUPPORTED");
         assertEquals("INVALID_RESULT", json.readTree(submit(run, llmClaim).body()).path("code").asString());
