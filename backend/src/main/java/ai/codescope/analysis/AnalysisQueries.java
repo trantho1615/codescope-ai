@@ -26,6 +26,11 @@ public class AnalysisQueries {
             JOIN github_installations i ON i.id=repo.installation_id""";
     private static final String LIMITATIONS_STATIC = "Static analysis only: call resolution is best-effort "
             + "(reflection, DI, dynamic dispatch may hide edges), impact is bounded by depth, and tests were not executed.";
+    private static final String LIMITATIONS_EXECUTED = "Call resolution is best-effort (reflection, DI, dynamic "
+            + "dispatch may hide edges) and impact is bounded by depth. Selected tests ran once in an isolated, "
+            + "network-less sandbox; a failure is attributed to the change only when the same test passed on the base.";
+    private static final String EXECUTED = """
+            EXISTS (SELECT 1 FROM test_executions te WHERE te.analysis_run_id=r.id AND te.status<>'SKIPPED')""";
     private static final String LIMITATIONS_STUB = "Infrastructure stub only; source analysis and tests have not run.";
 
     private final JdbcTemplate db;
@@ -37,8 +42,8 @@ public class AnalysisQueries {
     }
 
     public Map<String, Object> run(UUID runId) {
-        var rows = db.query("SELECT r.*, pr.pr_number, pr.latest_run_id, repo.full_name, repo.id AS repository_id "
-                + RUN_JOIN + " WHERE " + scope.predicate() + " AND r.id=?", (rs, i) -> runView(rs), scope.with(runId));
+        var rows = db.query("SELECT r.*, pr.pr_number, pr.latest_run_id, repo.full_name, repo.id AS repository_id, "
+                + EXECUTED + " AS tests_executed " + RUN_JOIN + " WHERE " + scope.predicate() + " AND r.id=?", (rs, i) -> runView(rs), scope.with(runId));
         if (rows.isEmpty()) throw notFound();
         return rows.getFirst();
     }
@@ -74,10 +79,11 @@ public class AnalysisQueries {
             view.put("risk", risk);
         }
         view.put("summary", tree(rs.getString("summary")));
-        view.put("testsExecuted", false);
+        boolean executed = rs.getBoolean("tests_executed");
+        view.put("testsExecuted", executed);
         view.put("warnings", tree(rs.getString("warnings")));
         view.put("errorCode", rs.getString("error_code"));
-        view.put("limitations", mode.equals("STUB") ? LIMITATIONS_STUB : LIMITATIONS_STATIC);
+        view.put("limitations", mode.equals("STUB") ? LIMITATIONS_STUB : executed ? LIMITATIONS_EXECUTED : LIMITATIONS_STATIC);
         view.put("createdAt", iso(rs.getTimestamp("created_at")));
         view.put("startedAt", iso(rs.getTimestamp("started_at")));
         view.put("completedAt", iso(rs.getTimestamp("completed_at")));
@@ -160,17 +166,25 @@ public class AnalysisQueries {
     public Map<String, Object> tests(UUID runId) {
         run(runId);
         var tests = db.query("""
-                SELECT test_identifier, status, reason, selected_because, duration_ms, runner_image_digest
+                SELECT test_identifier, status, reason, selected_because, duration_ms, exit_code, log_excerpt_sanitized,
+                runner_image_digest, baseline_status
                 FROM test_executions WHERE analysis_run_id=? ORDER BY test_identifier""", (rs, i) -> {
             Map<String, Object> t = row(rs, "testIdentifier", "status", "reason");
             t.put("selectedBecause", tree(rs.getString("selected_because")));
             t.put("durationMs", rs.getObject("duration_ms"));
+            t.put("exitCode", rs.getObject("exit_code"));
+            t.put("logExcerpt", rs.getString("log_excerpt_sanitized"));
             t.put("runnerImageDigest", rs.getString("runner_image_digest"));
+            t.put("baseline", rs.getString("baseline_status"));
             return t;
         }, runId);
+        boolean executed = tests.stream().anyMatch(t -> !"SKIPPED".equals(t.get("status")));
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("executed", false);
-        result.put("note", "Selected tests were not run: test execution stays disabled until an isolated runner exists.");
+        result.put("executed", executed);
+        result.put("note", executed
+                ? "Selected tests ran once in an isolated, network-less sandbox. A failure counts as a regression only "
+                        + "when the same test passed on the base commit."
+                : "Selected tests were not run: the isolated runner is disabled or did not apply to this run.");
         result.put("tests", tests);
         return result;
     }

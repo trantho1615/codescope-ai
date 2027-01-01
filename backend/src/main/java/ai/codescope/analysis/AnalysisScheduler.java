@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class AnalysisScheduler {
-    public static final String CONFIG = "static-v1;depth=3;scoring=heuristic-v1";
+    public static final String CONFIG = "static-v1;depth=3;scoring=heuristic-v2";
     public static final String CONFIG_HASH = sha256(CONFIG);
     private final JdbcTemplate db;
     private final ObjectMapper json;
@@ -44,7 +44,7 @@ public class AnalysisScheduler {
         int created = db.update("""
                 INSERT INTO analysis_runs(id, pull_request_id, base_sha, head_sha, analyzer_config_hash, status,
                     execution_mode, scoring_version)
-                VALUES (?, ?, ?, ?, ?, 'QUEUED', 'STATIC', 'heuristic-v1')
+                VALUES (?, ?, ?, ?, ?, 'QUEUED', 'STATIC', 'heuristic-v2')
                 ON CONFLICT (pull_request_id, base_sha, head_sha, analyzer_config_hash) DO NOTHING
                 """, run, target.pullRequestId(), target.baseSha(), target.headSha(), CONFIG_HASH);
         if (created == 0) {

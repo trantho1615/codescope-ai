@@ -35,19 +35,36 @@ public class CheckRunPublisher {
         var findings = db.queryForList("""
                 SELECT title, severity, verification_status, file_path, line_start, line_end, description
                 FROM findings WHERE analysis_run_id=? ORDER BY ordinal""", runId);
+        Map<String, Long> tests = new LinkedHashMap<>();
+        db.query("SELECT status, count(*) FROM test_executions WHERE analysis_run_id=? GROUP BY status",
+                rs -> { tests.put(rs.getString(1), rs.getLong(2)); }, runId);
         String token = github.installationToken((Long) run.get("github_installation_id"), (Long) run.get("github_repo_id"),
                 Map.of("checks", "write"));
-        github.createCheckRun((String) run.get("full_name"), token, payload(runId, run, findings));
+        github.createCheckRun((String) run.get("full_name"), token, payload(runId, run, findings, tests));
     }
 
-    Map<String, Object> payload(UUID runId, Map<String, Object> run, List<Map<String, Object>> findings) {
+    Map<String, Object> payload(UUID runId, Map<String, Object> run, List<Map<String, Object>> findings,
+                                Map<String, Long> tests) {
+        long total = tests.values().stream().mapToLong(Long::longValue).sum();
+        long skipped = tests.getOrDefault("SKIPPED", 0L);
+        long executed = total - skipped;
+        String testNote = executed == 0 ? "tests not executed" : executed + " of " + total + " tests executed";
         String title = run.get("risk_score") == null
                 ? "Analysis " + String.valueOf(run.get("status")).toLowerCase()
                 : "Risk " + run.get("risk_score") + "/100 (" + run.get("risk_level") + ", " + run.get("scoring_version")
-                        + ", tests not executed)";
-        StringBuilder summary = new StringBuilder("Static change-impact analysis. The score is a heuristic ranking aid, ")
-                .append("not a probability of a defect. Tests were selected but not executed.\n\n")
-                .append("| Severity | Verification | Finding |\n|---|---|---|\n");
+                        + ", " + testNote + ")";
+        StringBuilder summary = new StringBuilder("Change-impact analysis. The score is a heuristic ranking aid, ")
+                .append("not a probability of a defect. ");
+        if (executed == 0) {
+            summary.append("Tests were selected but not executed.\n\n");
+        } else {
+            summary.append("Tests: ").append(tests.getOrDefault("PASS", 0L)).append(" passed, ")
+                    .append(tests.getOrDefault("FAIL", 0L)).append(" failed, ")
+                    .append(tests.getOrDefault("ERROR", 0L)).append(" errored, ")
+                    .append(tests.getOrDefault("TIMEOUT", 0L)).append(" timed out, ")
+                    .append(skipped).append(" skipped. They ran once in an isolated, network-less sandbox.\n\n");
+        }
+        summary.append("| Severity | Verification | Finding |\n|---|---|---|\n");
         findings.stream().limit(15).forEach(f -> summary.append("| ").append(f.get("severity")).append(" | ")
                 .append(f.get("verification_status")).append(" | ")
                 .append(String.valueOf(f.get("title")).replace("|", "\\|")).append(" |\n"));

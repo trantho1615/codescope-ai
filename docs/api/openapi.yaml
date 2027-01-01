@@ -116,7 +116,7 @@ paths:
       operationId: getTests
       parameters: [{$ref: '#/components/parameters/RunId'}]
       responses:
-        '200': {description: "Test được chọn; executed luôn false, status luôn SKIPPED.", content: {application/json: {schema: {type: object}}}}
+        '200': {description: "Test được chọn. executed=true khi runner cô lập đã chạy ít nhất một test (ADR 0009); test đã chạy có durationMs, exitCode, logExcerpt, runnerImageDigest và baseline (kết quả ở base của test FAIL ở head). Test chưa chạy luôn SKIPPED.", content: {application/json: {schema: {type: object}}}}
   /api/v1/findings/{findingId}/feedback:
     post:
       tags: [reports]
@@ -269,6 +269,6 @@ components:
                     complexity: {type: number}
                     testRisk: {type: number}
                     staticSeverity: {type: number}
-        testsExecuted: {const: false}
+        testsExecuted: {type: boolean, description: "true khi runner cô lập đã chạy ít nhất một test của run (ADR 0009)."}
         limitations: {type: string}
         errorCode: {type: [string, "null"]}
