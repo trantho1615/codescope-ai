@@ -6,7 +6,7 @@ from pathlib import Path
 
 from packaging.requirements import Requirement
 
-RUNTIME = ["fastapi", "uvicorn", "pika", "httpx", "jsonschema", "prometheus-client"]
+RUNTIME = ["fastapi", "uvicorn", "pika", "httpx", "jsonschema", "prometheus-client", "defusedxml"]
 DEV = ["pytest", "pytest-cov", "ruff"]
 
 

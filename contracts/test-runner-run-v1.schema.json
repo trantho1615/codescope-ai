@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codescope.local/contracts/test-runner-run-v1.schema.json",
+  "title": "TestRunnerRunV1",
+  "description": "Request of POST /v1/runs (worker -> test-runner). The HTTP body is this JSON on one line, a newline, then the snapshot as tar.gz. Test identifiers are indexer symbol keys of test methods (Class#method(params)).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "correlationId", "tests"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "correlationId": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_.:-]+$"},
+    "tests": {
+      "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 3, "maxLength": 2000, "pattern": "^[A-Za-z_$][A-Za-z0-9_$.]*#[A-Za-z_$][A-Za-z0-9_$]*\\(.*\\)$"}
+    }
+  }
+}

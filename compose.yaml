@@ -118,6 +118,12 @@ services:
       LLM_INPUT_USD_PER_MTOK: ${LLM_INPUT_USD_PER_MTOK:-}
       LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
       INDEXER_TIMEOUT_SECONDS: ${INDEXER_TIMEOUT_SECONDS:-120}
+      RUNNER_ENABLED: ${RUNNER_ENABLED:-false}
+      RUNNER_URL: http://test-runner:8090
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      RUNNER_REPOSITORY_ALLOWLIST: ${RUNNER_REPOSITORY_ALLOWLIST:-}
+      RUNNER_MAX_TESTS: ${RUNNER_MAX_TESTS:-20}
+    networks: [default, runner-net]
     tmpfs: ["/tmp:size=1g"]
     mem_limit: 1536m
     healthcheck:
@@ -142,6 +148,64 @@ services:
     mem_limit: 64m
     depends_on:
       backend: {condition: service_healthy}
+
+  # Isolated test runner (ADR 0009), off unless the "runner" profile is enabled (deploy.sh does it when
+  # RUNNER_ENABLED=true). Only the proxy sees the Docker socket, read-only, and it exposes just the containers,
+  # volumes and image-inspect API sections on an internal network. test-runner holds no database, broker or
+  # GitHub credentials and is not on the default network; sandboxes it starts have no network at all.
+  docker-socket-proxy:
+    profiles: ["runner"]
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    environment:
+      CONTAINERS: "1"
+      VOLUMES: "1"
+      IMAGES: "1"
+      POST: "1"
+      PING: "1"
+      EVENTS: "0"
+      VERSION: "0"
+      INFO: "0"
+      EXEC: "0"
+      BUILD: "0"
+      NETWORKS: "0"
+      SERVICES: "0"
+      TASKS: "0"
+      SECRETS: "0"
+      CONFIGS: "0"
+      PLUGINS: "0"
+      SYSTEM: "0"
+      SWARM: "0"
+      NODES: "0"
+      DISTRIBUTION: "0"
+      AUTH: "0"
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [docker-api]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/run", "/tmp"]
+    mem_limit: 64m
+    restart: unless-stopped
+
+  test-runner:
+    <<: *app-hardening
+    profiles: ["runner"]
+    image: ${IMAGE_REGISTRY:-codescope}/analyzer:${IMAGE_TAG:-local}
+    command: ["python", "-m", "app.runner.main"]
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      RUNNER_DOCKER_URL: http://docker-socket-proxy:2375
+      RUNNER_SANDBOX_IMAGE: ${IMAGE_REGISTRY:-codescope}/test-sandbox:${IMAGE_TAG:-local}
+      RUNNER_TIMEOUT_SECONDS: ${RUNNER_TIMEOUT_SECONDS:-180}
+      CODESCOPE_ENV: ${DEPLOY_ENVIRONMENT:-local}
+    networks: [docker-api, runner-net]
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on: [docker-socket-proxy]
 
   prometheus:
     profiles: ["observability"]
@@ -168,6 +232,10 @@ services:
     ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
     depends_on: [prometheus]
     restart: unless-stopped
+
+networks:
+  docker-api: {internal: true}
+  runner-net: {internal: true}
 
 volumes:
   postgres-data:

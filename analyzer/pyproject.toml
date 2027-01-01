@@ -9,7 +9,7 @@ requires-python = ">=3.13,<3.15"
 dependencies = [
   "fastapi==0.169.0", "uvicorn==0.58.0", "pika==1.5.2",
   "httpx==0.29.0", "jsonschema==4.26.0",
-  "prometheus-client==0.27.0",
+  "prometheus-client==0.27.0", "defusedxml==0.7.1",
 ]
 
 [project.optional-dependencies]
@@ -20,3 +20,4 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["docker: runs a real sandbox container (opt-in with RUNNER_DOCKER_TESTS=true)"]
