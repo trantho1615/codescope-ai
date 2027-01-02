@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class AnalysisScheduler {
-    public static final String CONFIG = "static-v2;calls=5;scoring=heuristic-v2";
+    public static final String CONFIG = "static-v2;calls=5;rules=2;scoring=heuristic-v2";
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final MeterRegistry meters;

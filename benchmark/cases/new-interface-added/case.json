@@ -1,0 +1,19 @@
+{
+  "id": "new-interface-added",
+  "description": "Brand new public interface: nobody implements it yet, so its methods break no one.",
+  "base": "repos/orders-service/base",
+  "split": "dev",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.service.OrderExporter",
+      "com.acme.orders.service.OrderExporter#export(com.acme.orders.domain.Order)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [],
+    "absentFindings": ["INTERFACE_METHOD_ADDED"]
+  }
+}

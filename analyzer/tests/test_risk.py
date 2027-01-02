@@ -81,6 +81,23 @@ def test_interface_method_added_flags_external_implementors():
     assert "INTERFACE_METHOD_ADDED" in rules_of(run(base, head))
     default = art([iface, sym("p.Port#close()", sig="default void close()")])
     assert "INTERFACE_METHOD_ADDED" not in rules_of(run(base, default))
+    private = art([iface, sym("p.Port#close()", vis="PRIVATE", sig="private void close()")])
+    assert "INTERFACE_METHOD_ADDED" not in rules_of(run(base, private))
+
+
+def test_methods_of_a_new_interface_break_nobody():
+    iface = sym("p.Port", kind="CLASS", sig="public interface Port")
+    nested = sym("p.Svc.Body", kind="CLASS", sig="public interface Body")
+    head = art(
+        [
+            sym(SVC),
+            iface,
+            sym("p.Port#close()", sig="void close()"),
+            nested,
+            sym("p.Svc.Body#run()", sig="void run()"),
+        ]
+    )
+    assert "INTERFACE_METHOD_ADDED" not in rules_of(run(art([sym(SVC)]), head))
 
 
 def test_unused_new_code_scores_low_and_no_change_scores_zero():

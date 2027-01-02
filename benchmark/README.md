@@ -1,10 +1,11 @@
 # benchmark
 
 - `fixtures/repos/<fixture>/base/` — owned Java fixtures, indexed statically; the tests of the first two can run
-  in the isolated sandbox: `orders-service` (14 `dev` cases), `inventory-service` (44 `holdout` cases) and the
+  in the isolated sandbox: `orders-service` (15 `dev` cases), `inventory-service` (44 `holdout` cases) and the
   multi-module, Spring-wired `billing-service` (42 `holdout-2` cases).
 - `cases/<id>/` — `head/` overlay files plus `case.json`: `base` fixture, `split`, optional `deleted` paths and
-  hand-written ground truth (changed, impacted, entrypoints, tests, status, required rules).
+  hand-written ground truth (changed, impacted, entrypoints, tests, status, required rules, optional
+  `absentFindings`: rules that must not fire).
 - `labeling/` — hand-written dependency models of `inventory-service` and `billing-service`; they generate the
   ground truth of their cases with no depth bound. CI fails if `case.json` drifts from them.
 - `measure_scale.py` — latency on a ~50,000-line repository with 10 changed files.
@@ -22,5 +23,6 @@ python benchmark/run_benchmark.py --out benchmark/results/latest.json   # refres
 ```
 
 Both holdout splits were labelled before the analyzer was run on them. Their misses have since been used to fix
-the analyzer (ADR 0010), so all three splits are regression sets now; the last clean measurement is in the report. The runner exits non-zero if any case has the wrong status or misses a required rule. Results and
+the analyzer (ADR 0010), so all three splits are regression sets now; the last clean measurement is in the report. The runner exits non-zero if any case has the wrong status or misses a required rule,
+or reports one listed in `absentFindings`. Results and
 caveats: `docs/evaluation/benchmark-report.md`.

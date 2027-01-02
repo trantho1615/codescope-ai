@@ -374,6 +374,10 @@
       "base": "fixtures/repos/orders-service/base",
       "case": "cases/nested-rounding-change"
     },
+    "02abe211585c75c53df071f2ea8292fed42e5a3e": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/new-interface-added"
+    },
     "eb8efa0455eeede8d4390f3a5dbc81689f9d30b8": {
       "base": "fixtures/repos/orders-service/base",
       "case": "cases/new-unused-method"

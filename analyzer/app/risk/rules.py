@@ -225,15 +225,19 @@ def missing_tests_rule(
 
 
 def interface_method_rule(diff: DiffResult, graph: CodeGraph) -> list[dict]:
-    """Adding an abstract method to a public interface breaks implementors outside the repository."""
+    """A new abstract method on an existing public interface breaks implementors outside the repository."""
+    new_types = {c.key for c in diff.changes if c.kind == "CLASS" and c.change_type == "ADD"}
     findings = []
     for c in diff.production_changes():
         if c.change_type != "ADD" or c.kind != "METHOD":
             continue
-        owner = graph.symbols.get(c.key.split("#", 1)[0], {})
+        owner_key = c.key.split("#", 1)[0]
+        owner = graph.symbols.get(owner_key, {})
         signature = c.new_signature or ""
         if (
-            " interface " not in f" {owner.get('signature', '')} "
+            owner_key in new_types  # nobody can implement it yet
+            or c.visibility == "PRIVATE"
+            or " interface " not in f" {owner.get('signature', '')} "
             or owner.get("visibility") != "PUBLIC"
             or "default " in signature
             or "static " in signature
