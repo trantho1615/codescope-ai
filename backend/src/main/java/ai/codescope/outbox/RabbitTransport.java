@@ -1,5 +1,6 @@
 package ai.codescope.outbox;
 
+import ai.codescope.observability.TraceLink;
 import com.rabbitmq.client.AMQP;
 import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.ConnectionFactory;
@@ -16,12 +17,14 @@ public class RabbitTransport implements EventTransport {
     public static final String QUEUE = "codescope.analysis.requested.v2";
     public static final String ROUTING_KEY = "requested.v2";
     private final ConnectionFactory factory = new ConnectionFactory();
+    private final TraceLink traces;
 
     public RabbitTransport(@Value("${codescope.rabbit.host}") String host,
                            @Value("${codescope.rabbit.port}") int port,
                            @Value("${codescope.rabbit.username}") String username,
                            @Value("${codescope.rabbit.password}") String password,
-                           @Value("${codescope.rabbit.virtual-host}") String virtualHost) {
+                           @Value("${codescope.rabbit.virtual-host}") String virtualHost, TraceLink traces) {
+        this.traces = traces;
         factory.setHost(host); factory.setPort(port); factory.setUsername(username); factory.setPassword(password);
         factory.setVirtualHost(virtualHost);
         factory.setConnectionTimeout(2000); factory.setHandshakeTimeout(3000);
@@ -44,11 +47,13 @@ public class RabbitTransport implements EventTransport {
         try (var connection = factory.newConnection("codescope-outbox"); var channel = connection.createChannel()) {
             declareTopology(channel);
             channel.confirmSelect();
+            String traceparent = traces.current();
             AtomicBoolean returned = new AtomicBoolean();
             channel.addReturnListener(message -> returned.set(true));
             channel.basicPublish(EXCHANGE, ROUTING_KEY, true, new AMQP.BasicProperties.Builder()
                     .contentType("application/json").contentEncoding("utf-8").deliveryMode(2)
-                    .messageId(eventId.toString()).type(eventType).build(), payload.getBytes(StandardCharsets.UTF_8));
+                    .messageId(eventId.toString()).type(eventType)
+                    .headers(traceparent == null ? Map.of() : Map.of("traceparent", traceparent)).build(), payload.getBytes(StandardCharsets.UTF_8));
             channel.waitForConfirmsOrDie(3000);
             if (returned.get()) throw new IllegalStateException("Broker returned unroutable message");
         }

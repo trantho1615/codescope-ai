@@ -23,6 +23,7 @@ flowchart LR
   BE -->|CheckRunRequestedV1 qua outbox| CHK[GitHub Check Run, neutral]
   UI[React UI qua nginx] -->|/api/v1 + token| BE
   PROM[Prometheus/Grafana] --> BE & W & MQ
+  BE & W -.OTLP trace.-> TEMPO[Tempo] --> PROM
 ```
 
 ## Thành phần
@@ -70,6 +71,12 @@ Flyway `V1` (6 bảng Phase 1) và `V2` (kết quả phân tích): `code_changes
 ## Thuật toán phân tích (tóm tắt)
 
 1. Index base và head (ADR 0003). 2. Diff theo `bodyHash` → ADD/MODIFY/DELETE; file parse lỗi → UNPARSED. 3. Đồ thị: cạnh `CALLS` (phân giải), `DEPENDS_ON` (mức kiểu), `POSSIBLE` (override, khớp tên+số tham số ≤ 3 ứng viên). 4. Duyệt ngược từ symbol đổi, tối đa 5 lời gọi (bước dispatch qua interface miễn phí, ADR 0010) và 2 000 node, chống chu trình. 5. Rule: `PUBLIC_API_SIGNATURE_CHANGED`, `INTERFACE_METHOD_ADDED`, `ENTRYPOINT_IMPACTED`, `WIDE_IMPACT`, `NO_RELATED_TESTS_DISCOVERED`, `UNPARSED_FILES`, `UNRESOLVED_REFERENCES`. 6. Điểm heuristic-v2 (ADR 0004). 7. LLM tùy chọn (ADR 0007).
+
+## Quan sát
+
+- **Metrics:** Prometheus scrape backend, worker, RabbitMQ, Tempo; Grafana có dashboard và 7 alert rule.
+- **Trace (ADR 0011):** một trace đi từ webhook qua outbox, RabbitMQ, worker tới lúc ghi kết quả và tạo Check Run. `traceparent` nằm ở cột `outbox_events.traceparent` rồi ở header AMQP.
+- **Log:** log backend phát sinh trong một request có `correlationId` và `traceId`; log worker có `traceId` ở dòng `analysis_started`.
 
 ## Triển khai
 

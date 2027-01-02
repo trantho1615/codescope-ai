@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 if (Test-Path .env) {
     foreach ($line in Get-Content .env) {
-        if ($line -match '^([A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process') }
+        if ($line -match '^([A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim("'"), 'Process') }
     }
 }
 $py = './.venv/Scripts/python.exe'
@@ -18,7 +18,7 @@ function Invoke-Checked([scriptblock]$Command) {
 switch ($Task) {
     'dev-up' { Invoke-Checked { docker compose up -d --build --wait } }
     'dev-down' { Invoke-Checked { docker compose down } }
-    'observability' { Invoke-Checked { docker compose --profile observability up -d } }
+    'observability' { $env:OTLP_TRACES_ENDPOINT = 'http://tempo:4318/v1/traces'; Invoke-Checked { docker compose --profile observability up -d } }
     'migrate' { Invoke-Checked { docker compose up -d --wait postgres backend } }
     'lint' {
         Invoke-Checked { & $py -m ruff check analyzer benchmark scripts }

@@ -3,6 +3,7 @@
 import time
 from pathlib import Path
 
+from app import tracing
 from app.config import AnalysisLimits
 from app.contracts import schemas
 from app.execution.executor import SKIP_REASON, TestExecutor, execute
@@ -31,21 +32,30 @@ def analyze_snapshots(
     test_executor: TestExecutor | None = None,
     max_tests: int = 20,
 ) -> dict:
-    base = run_indexer(
-        base_dir, work_dir / "base-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
-    )
-    head = run_indexer(
-        head_dir, work_dir / "head-index.json", jar=indexer_jar, java=java, timeout_s=limits.indexer_timeout_s
-    )
-    return analyze_artifacts(
-        base,
-        head,
-        event_id=event_id,
-        limits=limits,
-        provider=provider,
-        test_executor=test_executor,
-        max_tests=max_tests,
-    )
+    artifacts = []
+    for side, directory in (("base", base_dir), ("head", head_dir)):
+        with tracing.span(f"index {side}") as current:
+            artifact = run_indexer(
+                directory,
+                work_dir / f"{side}-index.json",
+                jar=indexer_jar,
+                java=java,
+                timeout_s=limits.indexer_timeout_s,
+            )
+            current.set_attribute("codescope.symbols", len(artifact["symbols"]))
+            artifacts.append(artifact)
+    with tracing.span("analyze impact") as current:
+        result = analyze_artifacts(
+            *artifacts,
+            event_id=event_id,
+            limits=limits,
+            provider=provider,
+            test_executor=test_executor,
+            max_tests=max_tests,
+        )
+        current.set_attribute("codescope.changes", len(result["changes"]))
+        current.set_attribute("codescope.nodes", len(result["nodes"]))
+        return result
 
 
 def _node_type(graph: CodeGraph, key: str) -> str:
@@ -188,7 +198,13 @@ def analyze_artifacts(
         )
         if shortened:
             warnings.append("LLM_CONTEXT_SHORTENED")
-        llm_findings, call = llm.explain(provider, context)
+        with tracing.span("explain with model", kind=tracing.CLIENT) as current:
+            llm_findings, call = llm.explain(provider, context)
+            if call is not None:
+                current.set_attribute("gen_ai.request.model", call.model_id)
+                current.set_attribute("codescope.outcome", call.status)
+                if call.status != "SUCCEEDED":
+                    tracing.fail(current, call.error_code or call.status)
         findings += llm_findings
         if call is not None:
             llm_invocations.append(call.invocation())

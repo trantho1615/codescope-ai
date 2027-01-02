@@ -20,3 +20,4 @@ deploy/*.env
 !docs/operations/evidence/*.log
 *.tsbuildinfo
 benchmark/results/local.json
+*.pem

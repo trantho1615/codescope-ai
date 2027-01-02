@@ -23,7 +23,7 @@ def load_env(path: Path = ROOT / ".env") -> None:
         for line in path.read_text(encoding="utf-8-sig").splitlines():
             if line and not line.startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
-                os.environ.setdefault(key.strip(), value.strip())
+                os.environ.setdefault(key.strip(), value.strip().strip("'"))
 
 
 def require_env(*names: str) -> dict[str, str]:

@@ -37,15 +37,21 @@ OBS="$ROOT/infrastructure/observability"
 CFG_RABBITMQ_PLUGINS="$(cat "$ROOT/infrastructure/rabbitmq/enabled_plugins")"
 CFG_PROMETHEUS="$(cat "$OBS/prometheus.yml")"
 CFG_PROMETHEUS_ALERTS="$(cat "$OBS/alerts.yml")"
-CFG_GRAFANA_DATASOURCE="$(cat "$OBS/grafana/provisioning/datasources/prometheus.yml")"
+CFG_TEMPO="$(cat "$OBS/tempo.yml")"
+CFG_GRAFANA_DATASOURCE="$(cat "$OBS/grafana/provisioning/datasources/codescope.yml")"
 CFG_GRAFANA_DASHBOARDS="$(cat "$OBS/grafana/provisioning/dashboards/codescope.yml")"
 CFG_GRAFANA_OVERVIEW="$(cat "$OBS/grafana/dashboards/codescope-overview.json")"
 hash_of() { printf '%s' "$@" | sha256sum | cut -c1-16; }
 CFG_RABBITMQ_HASH="$(hash_of "$CFG_RABBITMQ_PLUGINS")"
 CFG_PROMETHEUS_HASH="$(hash_of "$CFG_PROMETHEUS" "$CFG_PROMETHEUS_ALERTS")"
+CFG_TEMPO_HASH="$(hash_of "$CFG_TEMPO")"
 CFG_GRAFANA_HASH="$(hash_of "$CFG_GRAFANA_DATASOURCE" "$CFG_GRAFANA_DASHBOARDS" "$CFG_GRAFANA_OVERVIEW")"
 export CFG_RABBITMQ_PLUGINS CFG_PROMETHEUS CFG_PROMETHEUS_ALERTS CFG_GRAFANA_DATASOURCE CFG_GRAFANA_DASHBOARDS \
-  CFG_GRAFANA_OVERVIEW CFG_RABBITMQ_HASH CFG_PROMETHEUS_HASH CFG_GRAFANA_HASH
+  CFG_GRAFANA_OVERVIEW CFG_TEMPO CFG_RABBITMQ_HASH CFG_PROMETHEUS_HASH CFG_TEMPO_HASH CFG_GRAFANA_HASH
+# Traces are exported only where the trace store runs (ADR 0011).
+OTLP_TRACES_ENDPOINT=""
+if [[ ",$BASE_PROFILES," == *,observability,* ]]; then OTLP_TRACES_ENDPOINT="http://tempo:4318/v1/traces"; fi
+export OTLP_TRACES_ENDPOINT
 
 log() { printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ENVIRONMENT" "$*" | tee -a "$LOG_DIR/deploy.log"; }
 # Shell variables win over --env-file in compose interpolation, so RUNNER_ENABLED here decides per release.

@@ -6,7 +6,17 @@ from pathlib import Path
 
 from packaging.requirements import Requirement
 
-RUNTIME = ["fastapi", "uvicorn", "pika", "httpx", "jsonschema", "prometheus-client", "defusedxml"]
+RUNTIME = [
+    "fastapi",
+    "uvicorn",
+    "pika",
+    "httpx",
+    "jsonschema",
+    "prometheus-client",
+    "defusedxml",
+    "opentelemetry-sdk",
+    "opentelemetry-exporter-otlp-proto-http",
+]
 DEV = ["pytest", "pytest-cov", "ruff"]
 
 

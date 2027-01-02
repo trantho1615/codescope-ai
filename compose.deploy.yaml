@@ -21,11 +21,19 @@ services:
     labels:
       codescope.config-hash: ${CFG_PROMETHEUS_HASH:?set by scripts/deploy.sh}
 
+  tempo:
+    volumes: !override
+      - tempo-data:/var/tempo
+    configs:
+      - {source: tempo, target: /etc/tempo.yml, mode: 0444}
+    labels:
+      codescope.config-hash: ${CFG_TEMPO_HASH:?set by scripts/deploy.sh}
+
   grafana:
     volumes: !override
       - grafana-data:/var/lib/grafana
     configs:
-      - {source: grafana-datasource, target: /etc/grafana/provisioning/datasources/prometheus.yml, mode: 0444}
+      - {source: grafana-datasource, target: /etc/grafana/provisioning/datasources/codescope.yml, mode: 0444}
       - {source: grafana-dashboards, target: /etc/grafana/provisioning/dashboards/codescope.yml, mode: 0444}
       - {source: grafana-overview, target: /etc/grafana/codescope-dashboards/codescope-overview.json, mode: 0444}
     labels:
@@ -35,6 +43,7 @@ configs:
   rabbitmq-plugins: {environment: CFG_RABBITMQ_PLUGINS}
   prometheus: {environment: CFG_PROMETHEUS}
   prometheus-alerts: {environment: CFG_PROMETHEUS_ALERTS}
+  tempo: {environment: CFG_TEMPO}
   grafana-datasource: {environment: CFG_GRAFANA_DATASOURCE}
   grafana-dashboards: {environment: CFG_GRAFANA_DASHBOARDS}
   grafana-overview: {environment: CFG_GRAFANA_OVERVIEW}

@@ -296,6 +296,34 @@
           "legendFormat": "heap"
         }
       ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Recent analyses (open a trace)",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{resource.service.name=\"codescope-worker\" && name=\"process analysis\"}",
+          "limit": 20,
+          "tableType": "traces"
+        }
+      ]
     }
   ],
   "templating": {

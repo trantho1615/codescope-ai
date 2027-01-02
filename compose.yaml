@@ -77,6 +77,8 @@ services:
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       PUBLIC_UI_URL: ${PUBLIC_UI_URL:-http://localhost:3000}
       DEPLOY_ENVIRONMENT: ${DEPLOY_ENVIRONMENT:-local}
+      # Set by the observability profile commands (dev scripts, deploy.sh); empty turns trace export off.
+      OTLP_TRACES_ENDPOINT: ${OTLP_TRACES_ENDPOINT:-}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOG_FORMAT:-ecs}
     tmpfs: ["/tmp"]
     ports: ["127.0.0.1:${BACKEND_PORT:-8080}:8080"]
@@ -127,6 +129,8 @@ services:
       LLM_LOCAL_MAX_CONTEXT_CHARS: ${LLM_LOCAL_MAX_CONTEXT_CHARS:-}
       ANALYSIS_EXCLUDED_PATHS: ${ANALYSIS_EXCLUDED_PATHS:-}
       INDEXER_TIMEOUT_SECONDS: ${INDEXER_TIMEOUT_SECONDS:-120}
+      OTLP_TRACES_ENDPOINT: ${OTLP_TRACES_ENDPOINT:-}
+      DEPLOY_ENVIRONMENT: ${DEPLOY_ENVIRONMENT:-local}
       RUNNER_ENABLED: ${RUNNER_ENABLED:-false}
       RUNNER_URL: http://test-runner:8090
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
@@ -228,6 +232,19 @@ services:
     ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
     restart: unless-stopped
 
+  # Distributed traces (ADR 0011). No published port: the backend and worker push to it, Grafana reads it.
+  tempo:
+    profiles: ["observability"]
+    image: grafana/tempo:2.10.11
+    command: ["-config.file=/etc/tempo.yml"]
+    volumes:
+      - ./infrastructure/observability/tempo.yml:/etc/tempo.yml:ro
+      - tempo-data:/var/tempo
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 384m
+    restart: unless-stopped
+
   grafana:
     profiles: ["observability"]
     image: grafana/grafana:13.3.2
@@ -240,7 +257,7 @@ services:
       - ./infrastructure/observability/grafana/dashboards:/etc/grafana/codescope-dashboards:ro
       - grafana-data:/var/lib/grafana
     ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
-    depends_on: [prometheus]
+    depends_on: [prometheus, tempo]
     restart: unless-stopped
 
 networks:
@@ -251,4 +268,5 @@ volumes:
   postgres-data:
   rabbit-data:
   prometheus-data:
+  tempo-data:
   grafana-data:

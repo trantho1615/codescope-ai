@@ -51,6 +51,17 @@ management:
   info:
     env:
       enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      consume: W3C
+      produce: W3C
+  opentelemetry:
+    resource-attributes:
+      service.name: codescope-backend
+      deployment.environment.name: ${DEPLOY_ENVIRONMENT:local}
+      service.version: ${APP_VERSION:dev}
 info:
   version: ${APP_VERSION:dev}
   environment: ${DEPLOY_ENVIRONMENT:local}
@@ -63,6 +74,7 @@ codescope:
   outbox-enabled: ${OUTBOX_ENABLED:true}
   outbox-delay-ms: 1000
   source-mode: ${SOURCE_MODE:fixture}
+  otlp-traces-endpoint: ${OTLP_TRACES_ENDPOINT:}
   analysis-config-tag: ${ANALYSIS_CONFIG_TAG:}
   checks-enabled: ${CHECKS_ENABLED:false}
   public-ui-url: ${PUBLIC_UI_URL:http://localhost:3000}
