@@ -1,0 +1,32 @@
+{
+  "id": "bil-subtotal-change",
+  "description": "Model aggregation in the API module changes.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.model.Invoice#subtotal()"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.BillingService#total(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+      "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

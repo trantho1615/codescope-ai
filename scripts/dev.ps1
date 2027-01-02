@@ -22,19 +22,19 @@ switch ($Task) {
     'migrate' { Invoke-Checked { docker compose up -d --wait postgres backend } }
     'lint' {
         Invoke-Checked { & $py -m ruff check analyzer benchmark scripts }
-        Invoke-Checked { & $py -m ruff format --check analyzer benchmark/run_benchmark.py scripts }
+        Invoke-Checked { & $py -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/measure_scale.py benchmark/labeling scripts }
         Push-Location frontend; try { Invoke-Checked { npm run lint }; Invoke-Checked { npm run typecheck } } finally { Pop-Location }
     }
     'test' {
         Invoke-Checked { docker compose up -d --wait postgres rabbitmq }
         Invoke-Checked { & ./scripts/prepare-test-broker.ps1 }
         Invoke-Checked { mvn -B verify -Pintegration }
-        Invoke-Checked { & $py benchmark/run_benchmark.py }
+        Invoke-Checked { & $py benchmark/run_benchmark.py --jobs 4 }
         $env:CONTRACT_INTEGRATION = 'true'
         Push-Location analyzer; try { Invoke-Checked { & ".$py" -m pytest -q --cov=app --cov-fail-under=80 } } finally { Pop-Location }
         Push-Location frontend; try { Invoke-Checked { npm test } } finally { Pop-Location }
     }
-    'benchmark' { Invoke-Checked { & $py benchmark/run_benchmark.py } }
+    'benchmark' { Invoke-Checked { & $py benchmark/run_benchmark.py --jobs 4 } }
     'demo' { if ($Arg) { Invoke-Checked { & $py scripts/demo.py $Arg } } else { Invoke-Checked { & $py scripts/demo.py } } }
     'smoke' { if ($Arg) { Invoke-Checked { & $py scripts/smoke.py $Arg } } else { Invoke-Checked { & $py scripts/smoke.py } } }
 }

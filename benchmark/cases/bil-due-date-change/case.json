@@ -1,0 +1,26 @@
+{
+  "id": "bil-due-date-change",
+  "description": "Accessor used by the reminder flow only.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.model.Invoice#dueDate()"
+    ],
+    "impacted": [
+      "com.acme.billing.notify.MessageTemplates#reminder(com.acme.billing.model.Invoice)",
+      "com.acme.billing.service.ReminderJob#isLate(com.acme.billing.model.Invoice,java.time.LocalDate)",
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "bil-view-mapping-change",
+  "description": "Response mapping; no test reaches it.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.web.InvoiceView#from(com.acme.billing.model.Invoice)"
+    ],
+    "impacted": [
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

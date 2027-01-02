@@ -1,0 +1,19 @@
+{
+  "id": "bil-sent-accessor-change",
+  "description": "Accessor used only by a test.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.notify.EmailNotifier#sent()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.billing.notify.EmailNotifierTest#signsMessages()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

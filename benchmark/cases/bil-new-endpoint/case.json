@@ -1,0 +1,21 @@
+{
+  "id": "bil-new-endpoint",
+  "description": "New GET endpoint on top of the service.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.web.InvoiceController#status(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#status(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "ENTRYPOINT_IMPACTED"
+    ]
+  }
+}

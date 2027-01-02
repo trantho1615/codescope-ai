@@ -1,0 +1,35 @@
+{
+  "id": "bil-percent-change",
+  "description": "Value-type arithmetic used only by the tax template.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.model.Money#percent(int)"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.BillingService#total(java.lang.String)",
+      "com.acme.billing.port.TaxPolicy#taxOn(com.acme.billing.model.Money)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+      "com.acme.billing.tax.RateTaxPolicy#taxOn(com.acme.billing.model.Money)",
+      "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.model.MoneyTest#appliesRate()",
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

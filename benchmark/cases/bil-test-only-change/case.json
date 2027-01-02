@@ -1,0 +1,19 @@
+{
+  "id": "bil-test-only-change",
+  "description": "Only a test changes.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

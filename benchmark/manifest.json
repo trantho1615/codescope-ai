@@ -1,11 +1,182 @@
 {
   "note": "Synthetic SHAs for owned fixtures; see benchmark/README.md",
   "snapshots": {
+    "a3445c4cef4de14d2a2b683587b5460cb9bece88": {
+      "base": "fixtures/repos/billing-service/base"
+    },
     "6309cbc28768c54353911ff7c1417b4ae7817898": {
       "base": "fixtures/repos/inventory-service/base"
     },
     "4d96a1ed9898f23ffc43bccc45479b86077bb173": {
       "base": "fixtures/repos/orders-service/base"
+    },
+    "42c9b0792a71049d572ba466b54e2ae6da0c39f4": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-card-reference-change"
+    },
+    "767d594562b4e20b10d84bbc8457f1704db2c041": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-charge-signature-change"
+    },
+    "675b0d58873620a5c95c34b6a938616cc436ef11": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-config-wiring-change"
+    },
+    "bb1167f3ce62809eb85fdd6311a2ca087862f8c3": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-controller-change"
+    },
+    "263b707e97321113663f43f9504abcc76b1f1b63": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-due-date-change"
+    },
+    "de23f8ba032286a52549f7f4729fdbf496901445": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-formatting-only"
+    },
+    "bb62a9114679ad8bdebf5803e04be7191c0f9f40": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-grace-constant-change"
+    },
+    "b1be3216ec5045f6d1d0ee9978d1d7f9fdf73aed": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-invoice-id-change"
+    },
+    "f47eda4bcb10ce8d6239f05ce0a8fa6c861cb39f": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-is-late-change"
+    },
+    "2aeddddcbf352cf04c6d753b2fc7768e700081c3": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-line-total-change"
+    },
+    "5521d61928b078c9f9674d6fd474dc00115e55a1": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-mark-paid-change"
+    },
+    "e228b5cbea6fcd0f18bd23239daf6dbbece1897d": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-new-endpoint"
+    },
+    "cf04a23a6c042b22d67e87f1fd74531496b75cdf": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-new-policy-added"
+    },
+    "0b5b33dfed4221222a8031e42b67ea47b6783588": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-not-found-message-change"
+    },
+    "59677e09f916fe4a8581a900087eaded2335b524": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-parse-error"
+    },
+    "ec0eba3d79d3bf8f937542fc68bfe4a64410d7a5": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-percent-change"
+    },
+    "3794f2c16976a4b9605ebda38e7ce6c315fdacc8": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-plus-change"
+    },
+    "f94b044221b3e6ce8599e35d7c6a0add18659a2f": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-pom-only-change"
+    },
+    "877e040aa9eaa547c188c2fbd8b0fd8f15e4ec37": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-rate-hook-change"
+    },
+    "c37c60448be03d27123d8101b4c40ba7b8a082fe": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-receipt-text-change"
+    },
+    "5fef41d996c3a302efae2b4622e4370fcb22ac63": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-reduced-applies-change"
+    },
+    "6a95c28136eccea8329d757d093f0ba8cbee80c4": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-reduced-region-constant"
+    },
+    "b217f92d4850ad5954c0e21f1cd0d19fe8f653c4": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-reminder-text-change"
+    },
+    "585adcfe148e5d744083499f2ab4aa3171dd1a98": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-require-default-change"
+    },
+    "30a94eee8d3dadf0f2baca1e7aee2a56e6b4cbe2": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-retry-constructor-change"
+    },
+    "f1f6da85464fe3fbc826796731fe2717fec3c97d": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-retry-loop-change"
+    },
+    "2ae91492bbd39c920e99508c73bffd4269c9f531": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-sent-accessor-change"
+    },
+    "505616b462126afd9ebab700b3b1d71350b0c802": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-service-constructor-change"
+    },
+    "765a1c47507f8caeed1a9f58962cadbcc201d7e2": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-service-method-added"
+    },
+    "90ce4434268eb038f8cd45fbc01c6b4bb943d93c": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-signature-line-change"
+    },
+    "878927296707871e601c43bb86fbc07f189b6268": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-status-settled-change"
+    },
+    "980fbb4525c107778cec3efa00a4e6ac5ab6dd9d": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-store-lookup-change"
+    },
+    "be1f381716987fc9b837c76baace8ed2ba8c2079": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-store-put-change"
+    },
+    "b00b06cd4931db3738d052fd9f7da4c06495d77d": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-store-unsettled-change"
+    },
+    "159c900931cd0f02db465a8dc4784302d73305ec": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-subtotal-change"
+    },
+    "1e046d16a588dabbf4d35716f068f69f67abe922": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-tax-selection-change"
+    },
+    "5e4215baf24224a61f95456e323e61fdc1d49e80": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-tax-template-change"
+    },
+    "76cd5a3342a5d8b545de576d156419fbfee495c6": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-test-only-change"
+    },
+    "97cdba3749564cf5e8531bcdcd3d1136beb2d7e8": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-times-change"
+    },
+    "809ee1015ae5d81eeadb1ebd5793ed1f024aa04d": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-total-of-change"
+    },
+    "3096bc691345ead7762c08e956aea84d1c6913bd": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-view-mapping-change"
+    },
+    "572d600c6beaf48fcb7f004c4e4b10abec9c683e": {
+      "base": "fixtures/repos/billing-service/base",
+      "case": "cases/bil-zero-constant-change"
     },
     "6a6e8062704089765cc3ddc2a8ceaa5fb433d1aa": {
       "base": "fixtures/repos/orders-service/base",

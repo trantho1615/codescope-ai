@@ -1,0 +1,17 @@
+{
+  "id": "bil-parse-error",
+  "description": "A strategy no longer parses; PARTIAL without false deletions.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "PARTIAL",
+    "findings": [
+      "UNPARSED_FILES"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "bil-store-put-change",
+  "description": "Generic store write; also called directly by tests.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.store.InMemoryInvoiceStore#put(com.acme.billing.model.Invoice)"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.Store#put(T)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

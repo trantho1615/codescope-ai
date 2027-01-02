@@ -1,0 +1,20 @@
+{
+  "id": "bil-service-constructor-change",
+  "description": "Injected constructor changes; the test calls it in a field initialiser.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.service.DefaultBillingService#<init>(com.acme.billing.port.InvoiceStore,com.acme.billing.tax.TaxPolicies,com.acme.billing.port.PaymentGateway,com.acme.billing.port.Notifier)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

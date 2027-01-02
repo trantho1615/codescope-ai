@@ -1,0 +1,27 @@
+{
+  "id": "bil-retry-loop-change",
+  "description": "Decorator body changes.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.payment.RetryingGateway#charge(java.lang.String,com.acme.billing.model.Money)"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.PaymentGateway#charge(java.lang.String,com.acme.billing.model.Money)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.payment.RetryingGatewayTest#retriesOnce()",
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "bil-pom-only-change",
+  "description": "Only a module pom changes; no Java symbol does.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

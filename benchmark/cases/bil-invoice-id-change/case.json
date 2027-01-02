@@ -1,0 +1,36 @@
+{
+  "id": "bil-invoice-id-change",
+  "description": "Accessor with fan-in across all three modules.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.model.Invoice#id()"
+    ],
+    "impacted": [
+      "com.acme.billing.notify.MessageTemplates#receipt(com.acme.billing.model.Invoice,java.lang.String)",
+      "com.acme.billing.notify.MessageTemplates#reminder(com.acme.billing.model.Invoice)",
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.Store#put(T)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.store.InMemoryInvoiceStore#put(com.acme.billing.model.Invoice)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+      "com.acme.billing.web.InvoiceView#from(com.acme.billing.model.Invoice)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
