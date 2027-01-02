@@ -2,7 +2,7 @@
 
 A: symbol diff + static rules only (no graph; tests by naming convention <Class>Test).
 B: A + reverse call-graph impact (the shipped analyzer).
-C: B + LLM explanation; only run with --llm and a configured provider (costs money, not in CI).
+C: B + LLM explanation; measured separately by run_llm.py (needs a configured model, not in CI).
 
 Usage: python benchmark/run_benchmark.py [--jar java-indexer/target/java-indexer.jar] [--out FILE]
 Writes benchmark/manifest.json (commit SHA -> snapshot) as a side effect.
@@ -205,7 +205,7 @@ def main() -> int:
             "labelledBy": "hand-written; inventory-service and billing-service from benchmark/labeling/",
         },
         "config": {"maxDepth": limits.max_depth, "jobs": args.jobs},
-        "baselines": {"A": totals(rows_a), "B": totals(rows_b), "C": "not run (LLM disabled)"},
+        "baselines": {"A": totals(rows_a), "B": totals(rows_b), "C": "see run_llm.py"},
         "bySplit": {
             s: {
                 "A": totals([r for r, c in zip(rows_a, cases, strict=True) if c["split"] == s]),

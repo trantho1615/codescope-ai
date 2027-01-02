@@ -19,7 +19,7 @@ case "${1:-help}" in
   migrate)   docker compose up -d --wait postgres backend ;;
   lint)
     $PY -m ruff check analyzer benchmark scripts
-    $PY -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/measure_scale.py benchmark/labeling scripts
+    $PY -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/run_llm.py benchmark/measure_scale.py benchmark/labeling scripts
     (cd frontend && npm run lint && npm run typecheck) ;;
   test)
     docker compose up -d --wait postgres rabbitmq

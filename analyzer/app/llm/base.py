@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-PROMPT_VERSION = "explain-v1"
+PROMPT_VERSION = "explain-v2"
 
 # Strict output contract requested from the model (also enforced locally after the call).
 OUTPUT_SCHEMA = {
@@ -42,16 +42,13 @@ OUTPUT_SCHEMA = {
 }
 
 
-def _without_limits(schema):
-    """Structured outputs accept a JSON Schema subset; limits are re-checked locally instead."""
+def without_limits(schema):
+    """Hosted structured outputs accept a JSON Schema subset; limits are re-checked locally instead."""
     if isinstance(schema, dict):
-        return {k: _without_limits(v) for k, v in schema.items() if k not in ("maxItems", "maxLength")}
+        return {k: without_limits(v) for k, v in schema.items() if k not in ("maxItems", "maxLength")}
     if isinstance(schema, list):
-        return [_without_limits(v) for v in schema]
+        return [without_limits(v) for v in schema]
     return schema
-
-
-API_SCHEMA = _without_limits(OUTPUT_SCHEMA)
 
 
 @dataclass(frozen=True)
@@ -64,6 +61,7 @@ class LlmCall:
     output_tokens: int | None = None
     estimated_cost_usd: float | None = None
     output: dict | None = None
+    error_code: str | None = None  # stable and non-sensitive, e.g. HTTP_401; never provider text
 
     def invocation(self) -> dict:
         return {

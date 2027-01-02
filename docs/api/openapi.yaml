@@ -146,7 +146,8 @@ paths:
       security: [{workerToken: []}]
       description: >-
         QUEUED -> RUNNING cho event hiện tại của run. Trả nguồn snapshot theo contracts/analysis-start-v1:
-        fixture, hoặc github kèm installation token chỉ đọc một repository (không được log/lưu).
+        fixture; github kèm installation token chỉ đọc một repository (không được log/lưu); hoặc github-public không có
+        token cho repository công khai trong allowlist.
         409 STALE_EVENT, RUN_SUPERSEDED hoặc RUN_ALREADY_FINISHED nghĩa là worker acknowledge và bỏ qua.
       parameters: [{$ref: '#/components/parameters/RunId'}]
       requestBody:

@@ -116,7 +116,7 @@ jobs:
       IMAGE_REGISTRY: ${{ needs.plan.outputs.registry }}
       DEPLOY_LOG_DIR: ${{ github.workspace }}/deploy-logs
       COMPOSE_PROFILES: ${{ vars.COMPOSE_PROFILES }}
-      SMOKE_MODE: ${{ vars.SOURCE_MODE == 'github' && 'readonly' || 'full' }}
+      SMOKE_MODE: ${{ startsWith(vars.SOURCE_MODE, 'github') && 'readonly' || 'full' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,7 +137,8 @@ jobs:
           DEV_API_TOKEN: ${{ secrets.DEV_API_TOKEN }}
           WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
           GITHUB_APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_CLOUD_API_KEY: ${{ secrets.LLM_CLOUD_API_KEY }}
+          LLM_LOCAL_API_KEY: ${{ secrets.LLM_LOCAL_API_KEY }}
           GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
           RUNNER_ENABLED: ${{ vars.RUNNER_ENABLED || 'false' }}
@@ -149,10 +150,13 @@ jobs:
           PUBLIC_UI_URL: ${{ vars.PUBLIC_UI_URL }}
           LLM_ENABLED: ${{ vars.LLM_ENABLED || 'false' }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'disabled' }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
-          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
-          LLM_INPUT_USD_PER_MTOK: ${{ vars.LLM_INPUT_USD_PER_MTOK }}
-          LLM_OUTPUT_USD_PER_MTOK: ${{ vars.LLM_OUTPUT_USD_PER_MTOK }}
+          LLM_CLOUD_MODEL: ${{ vars.LLM_CLOUD_MODEL }}
+          LLM_CLOUD_BASE_URL: ${{ vars.LLM_CLOUD_BASE_URL }}
+          LLM_CLOUD_INPUT_USD_PER_MTOK: ${{ vars.LLM_CLOUD_INPUT_USD_PER_MTOK }}
+          LLM_CLOUD_OUTPUT_USD_PER_MTOK: ${{ vars.LLM_CLOUD_OUTPUT_USD_PER_MTOK }}
+          LLM_LOCAL_MODEL: ${{ vars.LLM_LOCAL_MODEL }}
+          LLM_LOCAL_BASE_URL: ${{ vars.LLM_LOCAL_BASE_URL }}
+          ANALYSIS_EXCLUDED_PATHS: ${{ vars.ANALYSIS_EXCLUDED_PATHS }}
           BACKEND_PORT: ${{ vars.BACKEND_PORT }}
           FRONTEND_PORT: ${{ vars.FRONTEND_PORT }}
           ANALYZER_PORT: ${{ vars.ANALYZER_PORT }}
@@ -172,8 +176,9 @@ jobs:
           : > "$ENV_FILE"
           for name in POSTGRES_PASSWORD RABBITMQ_PASSWORD GITHUB_WEBHOOK_SECRET DEV_API_TOKEN WORKER_TOKEN \
                       ALLOWED_GITHUB_PAIRS SOURCE_MODE CHECKS_ENABLED GITHUB_APP_ID GITHUB_APP_PRIVATE_KEY \
-                      PUBLIC_UI_URL LLM_ENABLED LLM_PROVIDER LLM_MODEL LLM_BASE_URL LLM_API_KEY \
-                      LLM_INPUT_USD_PER_MTOK LLM_OUTPUT_USD_PER_MTOK GRAFANA_ADMIN_PASSWORD \
+                      PUBLIC_UI_URL LLM_ENABLED LLM_PROVIDER LLM_CLOUD_MODEL LLM_CLOUD_API_KEY LLM_CLOUD_BASE_URL \
+                      LLM_CLOUD_INPUT_USD_PER_MTOK LLM_CLOUD_OUTPUT_USD_PER_MTOK LLM_LOCAL_MODEL \
+                      LLM_LOCAL_API_KEY LLM_LOCAL_BASE_URL ANALYSIS_EXCLUDED_PATHS GRAFANA_ADMIN_PASSWORD \
                       BACKEND_PORT FRONTEND_PORT ANALYZER_PORT POSTGRES_PORT RABBITMQ_PORT RABBITMQ_MGMT_PORT \
                       PROMETHEUS_PORT GRAFANA_PORT RUNNER_ENABLED RUNNER_TOKEN RUNNER_REPOSITORY_ALLOWLIST; do
             value="${!name:-}"

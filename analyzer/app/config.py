@@ -38,12 +38,14 @@ class AnalysisLimits:
 @dataclass(frozen=True)
 class LlmSettings:
     enabled: bool = False
-    provider: str = "disabled"
+    provider: str = "disabled"  # cloud (paid, hosted) | local (model server on this machine) | fake
     model: str = ""
     base_url: str = ""
     api_key: str = field(default="", repr=False)
     timeout_s: float = 60.0
     max_output_tokens: int = 2000
+    # Prompt budget. A model server drops the start of an oversized prompt without reporting an error.
+    max_context_chars: int = 60_000
     # Optional USD prices per million tokens, used only to estimate cost in llmInvocations.
     input_usd_per_mtok: float | None = None
     output_usd_per_mtok: float | None = None
@@ -80,10 +82,10 @@ class Settings:
     llm: LlmSettings
     metrics_port: int
     runner: RunnerSettings = RunnerSettings()
+    excluded_paths: tuple[str, ...] = ()
 
     @staticmethod
     def from_env() -> "Settings":
-        llm_enabled = _bool("LLM_ENABLED", False)
         manifest = os.environ.get("FIXTURE_MANIFEST")
         return Settings(
             backend_url=os.environ.get("BACKEND_URL", "http://localhost:8080").rstrip("/"),
@@ -96,18 +98,57 @@ class Settings:
                 max_depth=int(os.environ.get("IMPACT_MAX_DEPTH", "5")),
                 indexer_timeout_s=float(os.environ.get("INDEXER_TIMEOUT_SECONDS", "120")),
             ),
-            llm=LlmSettings(
-                enabled=llm_enabled,
-                provider=os.environ.get("LLM_PROVIDER", "disabled") if llm_enabled else "disabled",
-                model=os.environ.get("LLM_MODEL", ""),
-                base_url=os.environ.get("LLM_BASE_URL", "").rstrip("/"),
-                api_key=os.environ.get("LLM_API_KEY", ""),
-                input_usd_per_mtok=_float_or_none("LLM_INPUT_USD_PER_MTOK"),
-                output_usd_per_mtok=_float_or_none("LLM_OUTPUT_USD_PER_MTOK"),
-            ),
+            llm=llm_settings(),
             metrics_port=int(os.environ.get("WORKER_METRICS_PORT", "9100")),
             runner=_runner_settings(),
+            excluded_paths=excluded_paths(os.environ.get("ANALYSIS_EXCLUDED_PATHS", "")),
         )
+
+
+def _env(name: str, default: str = "") -> str:
+    """Compose passes unset variables as empty strings, so empty means "use the default"."""
+    return os.environ.get(name, "").strip() or default
+
+
+def llm_settings() -> LlmSettings:
+    """Two ready-made profiles: the operator only fills in a model name (and an API key for cloud)."""
+    if not _bool("LLM_ENABLED", False):
+        return LlmSettings()
+    provider = _env("LLM_PROVIDER", "disabled")
+    if provider == "cloud":
+        return LlmSettings(
+            enabled=True,
+            provider=provider,
+            model=_env("LLM_CLOUD_MODEL"),
+            base_url=_env("LLM_CLOUD_BASE_URL", "https://api.openai.com/v1"),
+            api_key=_env("LLM_CLOUD_API_KEY"),
+            timeout_s=float(_env("LLM_CLOUD_TIMEOUT_SECONDS", "90")),
+            max_output_tokens=8000,  # reasoning models spend hidden tokens from the same budget
+            input_usd_per_mtok=_float_or_none("LLM_CLOUD_INPUT_USD_PER_MTOK"),
+            output_usd_per_mtok=_float_or_none("LLM_CLOUD_OUTPUT_USD_PER_MTOK"),
+        )
+    if provider == "local":
+        return LlmSettings(
+            enabled=True,
+            provider=provider,
+            model=_env("LLM_LOCAL_MODEL"),
+            base_url=_env("LLM_LOCAL_BASE_URL", "http://host.docker.internal:11434/v1"),
+            api_key=_env("LLM_LOCAL_API_KEY"),
+            timeout_s=float(_env("LLM_LOCAL_TIMEOUT_SECONDS", "180")),  # the first call loads the model
+            max_output_tokens=1500,
+            max_context_chars=int(_env("LLM_LOCAL_MAX_CONTEXT_CHARS", "7000")),  # fits a 4096-token window
+        )
+    return LlmSettings(enabled=True, provider=provider)
+
+
+def excluded_paths(value: str) -> tuple[str, ...]:
+    """Repository-relative folders left out of GitHub snapshots (generated code, fixtures, samples)."""
+    paths = []
+    for item in filter(None, (p.strip().strip("/") for p in value.split(","))):
+        if any(part in ("", ".", "..") for part in item.split("/")) or "\\" in item:
+            raise ValueError("ANALYSIS_EXCLUDED_PATHS must list repository-relative folders")
+        paths.append(item)
+    return tuple(paths)
 
 
 def _runner_settings() -> RunnerSettings:

@@ -63,6 +63,7 @@ codescope:
   outbox-enabled: ${OUTBOX_ENABLED:true}
   outbox-delay-ms: 1000
   source-mode: ${SOURCE_MODE:fixture}
+  analysis-config-tag: ${ANALYSIS_CONFIG_TAG:}
   checks-enabled: ${CHECKS_ENABLED:false}
   public-ui-url: ${PUBLIC_UI_URL:http://localhost:3000}
   github:

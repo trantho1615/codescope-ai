@@ -122,13 +122,14 @@ def _error_code(response: httpx.Response) -> str:
 
 def make_source(start: dict, settings: Settings, client: httpx.Client):
     source = start["source"]
-    if source["kind"] == "github":
+    if source["kind"] in ("github", "github-public"):
         return GitHubTarballProvider(
             client,
             source["fullName"],
-            source["token"],
+            source.get("token"),
             max_archive_bytes=settings.limits.archive_max_bytes,
             max_extracted_bytes=settings.limits.extracted_max_bytes,
+            excluded_paths=settings.excluded_paths,
         )
     if settings.fixture_manifest is None:
         raise SourceError("FIXTURE_SOURCE_NOT_CONFIGURED")
@@ -148,7 +149,7 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
                 client, settings.runner.url, settings.runner.token, settings.runner.timeout_s
             )
             executor = SnapshotExecutor(runner, head, base, event["runId"])
-        return analyze_snapshots(
+        result = analyze_snapshots(
             base,
             head,
             work,
@@ -160,6 +161,11 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
             test_executor=executor,
             max_tests=settings.runner.max_tests,
         )
+        if start["source"]["kind"] != "fixture" and settings.excluded_paths:
+            # Say so in the report: changes under these folders were not looked at.
+            excluded = [f"PATH_EXCLUDED:{p}"[:200] for p in settings.excluded_paths]
+            result["warnings"] = (excluded + result["warnings"])[:100]
+        return result
     except (SourceError, IndexerError) as error:
         LOG.warning("analysis_failed runId=%s code=%s", event["runId"], error.code)
         return failed_result(event["eventId"], error.code)
@@ -168,6 +174,14 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
         return failed_result(event["eventId"], "ANALYSIS_ERROR")
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def _report_failure(backend: Backend, event: dict) -> None:
+    """A claimed run must not stay RUNNING forever: FAILED is visible and can be retried."""
+    try:
+        backend.submit(event, failed_result(event["eventId"], "WORKER_CONTRACT_ERROR"))
+    except (Skip, PermanentError):
+        LOG.warning("failure_not_recorded runId=%s", event["runId"])
 
 
 def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]) -> str:
@@ -199,6 +213,8 @@ def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]
             error if isinstance(error, PermanentError) else type(error).__name__,
         )
         metrics.EVENTS.labels("dead_lettered").inc()
+        if not isinstance(error, PermanentError) or str(error).startswith("RESULT_HTTP_"):
+            _report_failure(backend, event)
         return "dead-letter"
     LOG.info("analysis_submitted runId=%s correlationId=%s status=%s", run, correlation, result["status"])
     metrics.EVENTS.labels(result["status"].lower()).inc()

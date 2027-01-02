@@ -6,6 +6,8 @@ Trạng thái: Đã chấp nhận — 08/12/2026
 
 - `SOURCE_MODE=fixture` (mặc định): worker dựng snapshot từ fixture do dự án sở hữu (`benchmark/manifest.json` ánh xạ SHA giả lập → base + overlay). Dùng cho demo, CI, CD smoke.
 - `SOURCE_MODE=github`: **backend** giữ private key của GitHub App, ký JWT RS256 bằng JDK, xin installation token **chỉ cho một repository** với quyền `contents: read`, trả cho worker trong response `start`. Worker tải tarball của **commit SHA bất biến**, giới hạn 100 MB nén / 200 MB giải nén, chỉ giải nén file thường `.java` và `pom.xml`, bỏ symlink/hardlink/đường dẫn `..`/thư mục `target`, `build`, `vendor`.
+- `SOURCE_MODE=github-public` (thêm 02/01/2027): worker tải ẩn danh tarball của repo **công khai** trong allowlist, không cần GitHub App. Hợp đồng `analysis-start-v1` có loại nguồn riêng, nên chế độ `github` thiếu token vẫn bị từ chối.
+- `ANALYSIS_EXCLUDED_PATHS` do người vận hành đặt, không đọc từ repository: nếu PR tự khai báo được thì có thể giấu thay đổi của chính nó. Báo cáo luôn ghi các thư mục bị bỏ.
 - Không build, không chạy Maven, không thực thi gì từ repository.
 - `CHECKS_ENABLED=true`: sau khi lưu kết quả, backend ghi outbox `CheckRunRequestedV1`; relay outbox gọi GitHub tạo Check Run với token `checks: write`. Conclusion luôn `neutral`, tối đa 50 annotation.
 
@@ -17,5 +19,7 @@ Trạng thái: Đã chấp nhận — 08/12/2026
 - `neutral` vì đặc tả nói dịch vụ chỉ cung cấp thông tin, không phủ quyết merge.
 
 ## Chưa kiểm chứng
+
+`github-public` đã chạy với PR #55 và #57 thật của chính repo này (02/01/2027).
 
 Luồng `github` đã có unit test với GitHub giả lập (JDK HttpServer) và test giải nén tarball độc hại, nhưng **chưa chạy với một GitHub App thật** trong lần bàn giao này.

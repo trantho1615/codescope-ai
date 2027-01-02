@@ -42,7 +42,9 @@ public class RunLifecycle {
                         @Value("${codescope.checks-enabled:false}") boolean checksEnabled) {
         this.db = db; this.tx = tx; this.access = access; this.scheduler = scheduler; this.writer = writer;
         this.contracts = contracts; this.github = github; this.json = json;
-        if (!Set.of("fixture", "github").contains(sourceMode)) throw new IllegalStateException("SOURCE_MODE must be fixture or github");
+        if (!Set.of("fixture", "github", "github-public").contains(sourceMode)) {
+            throw new IllegalStateException("SOURCE_MODE must be fixture, github or github-public");
+        }
         if ((sourceMode.equals("github") || checksEnabled) && !github.configured()) {
             throw new IllegalStateException("SOURCE_MODE=github or CHECKS_ENABLED=true requires GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY");
         }
@@ -97,6 +99,10 @@ public class RunLifecycle {
             } catch (GitHubAppClient.GitHubException e) {
                 throw new ApiException(503, "GITHUB_UNAVAILABLE", "Could not obtain a repository token");
             }
+        } else if (sourceMode.equals("github-public")) {
+            // Allowlisted public repository: the worker downloads anonymously, no GitHub App involved.
+            source.put("kind", "github-public");
+            source.put("fullName", run.fullName());
         } else {
             source.put("kind", "fixture");
         }

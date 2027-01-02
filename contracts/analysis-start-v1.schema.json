@@ -25,6 +25,15 @@
             "fullName": {"type": "string", "pattern": "^(?!\\.\\.?/)[A-Za-z0-9_.-]{1,100}/(?!\\.\\.?$)[A-Za-z0-9_.-]{1,100}$"},
             "token": {"type": "string", "minLength": 10, "maxLength": 512}
           }
+        },
+        {
+          "description": "Allowlisted public repository (SOURCE_MODE=github-public), downloaded anonymously.",
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "fullName"],
+          "properties": {
+            "kind": {"const": "github-public"},
+            "fullName": {"type": "string", "pattern": "^(?!\\.\\.?/)[A-Za-z0-9_.-]{1,100}/(?!\\.\\.?$)[A-Za-z0-9_.-]{1,100}$"}
+          }
         }
       ]
     }

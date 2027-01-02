@@ -77,6 +77,22 @@ def test_github_provider_streams_with_token_and_limits(tmp_path):
             GitHubTarballProvider(client, "o/r", "tkn-123456789").materialize("b" * 40, tmp_path / "u")
 
 
+def test_public_repository_is_fetched_without_a_token_and_without_excluded_folders(tmp_path):
+    seen = {}
+
+    def handler(request):
+        seen["auth"] = request.headers.get("Authorization")
+        names = ("r/src/A.java", "r/benchmark/cases/B.java", "r/benchmarks/C.java", "r/src/benchmark/D.java")
+        return httpx.Response(200, content=tarball([(n, b"class X {}", "file") for n in names]).read())
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        provider = GitHubTarballProvider(client, "o/r", None, excluded_paths=("benchmark",))
+        provider.materialize("a" * 40, tmp_path / "s")
+    assert seen["auth"] is None
+    kept = sorted(p.relative_to(tmp_path / "s").as_posix() for p in (tmp_path / "s").rglob("*.java"))
+    assert kept == ["benchmarks/C.java", "src/A.java", "src/benchmark/D.java"]
+
+
 def test_fixture_provider_overlays_cases_and_rejects_unknown_or_escaping(tmp_path):
     (tmp_path / "base/src").mkdir(parents=True)
     (tmp_path / "base/src/A.java").write_text("class A {}")
