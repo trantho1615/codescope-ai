@@ -20,6 +20,7 @@ class Model:
     entrypoints: set[str]
     edges: dict[str, list[str]]
     deleted: dict[str, list[str]] = field(default_factory=dict)
+    absent: dict[str, list[str]] = field(default_factory=dict)  # rules that must not fire, per case
 
 
 def label(model: Model, changed: list[str], extra_seeds: list[str], extra_edges: dict) -> dict:
@@ -65,6 +66,8 @@ def write_cases(model: Model, specs: dict) -> None:
                 "findings": findings,
             },
         }
+        if case_id in model.absent:
+            case["expected"]["absentFindings"] = model.absent[case_id]
         path = CASES / case_id / "case.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8", newline="\n")

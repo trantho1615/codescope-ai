@@ -3,11 +3,13 @@ import { api } from "../api";
 import { Findings } from "../components/Findings";
 import { ImpactGraph } from "../components/ImpactGraph";
 import { TestResults } from "../components/TestResults";
-import { Loadable, RiskComponents, RiskScore, RunStatusText, shortSha, useAsync } from "../components/common";
+import {
+  Loadable, LoadMore, RiskComponents, RiskScore, RunStatusText, shortSha, useAsync, usePages,
+} from "../components/common";
 import { Link, navigate } from "../router";
 
 export function Repositories() {
-  const state = useAsync(() => api.repositories(), "all");
+  const state = usePages((page) => api.repositories(page), "all");
   return (
     <section>
       <h2>Repositories</h2>
@@ -16,20 +18,23 @@ export function Repositories() {
           page.items.length === 0 ? (
             <p className="muted">No allowlisted repository has sent a webhook yet.</p>
           ) : (
-            <table>
-              <thead>
-                <tr><th>Repository</th><th>Default branch</th><th className="num">Pull requests</th></tr>
-              </thead>
-              <tbody>
-                {page.items.map((r) => (
-                  <tr key={r.id}>
-                    <td><Link to={`/repos/${r.id}`}>{r.fullName}</Link></td>
-                    <td>{r.defaultBranch}</td>
-                    <td className="num">{r.pullRequests}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <table>
+                <thead>
+                  <tr><th>Repository</th><th>Default branch</th><th className="num">Pull requests</th></tr>
+                </thead>
+                <tbody>
+                  {page.items.map((r) => (
+                    <tr key={r.id}>
+                      <td><Link to={`/repos/${r.id}`}>{r.fullName}</Link></td>
+                      <td>{r.defaultBranch}</td>
+                      <td className="num">{r.pullRequests}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <LoadMore shown={page.items.length} total={page.total} noun="repositories" onClick={state.loadMore} />
+            </>
           )
         }
       </Loadable>
@@ -38,29 +43,32 @@ export function Repositories() {
 }
 
 export function PullRequests({ repoId }: { repoId: string }) {
-  const state = useAsync(() => api.pulls(repoId), repoId);
+  const state = usePages((page) => api.pulls(repoId, page), repoId);
   return (
     <section>
       <p><Link to="/">← Repositories</Link></p>
       <h2>Pull requests</h2>
       <Loadable state={state}>
         {(page) => (
-          <table>
-            <thead>
-              <tr><th className="num">#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
-            </thead>
-            <tbody>
-              {page.items.map((pr) => (
-                <tr key={pr.id}>
-                  <td className="num">{pr.number}</td>
-                  <td><Link to={`/pulls/${pr.id}`}>{pr.title}</Link></td>
-                  <td><code>{shortSha(pr.headSha)}</code></td>
-                  <td>{pr.latestRun ? <RunStatusText status={pr.latestRun.status} /> : "—"}</td>
-                  <td>{pr.latestRun ? <RiskScore score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} /> : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <table>
+              <thead>
+                <tr><th className="num">#</th><th>Title</th><th>Head</th><th>Latest run</th><th>Risk</th></tr>
+              </thead>
+              <tbody>
+                {page.items.map((pr) => (
+                  <tr key={pr.id}>
+                    <td className="num">{pr.number}</td>
+                    <td><Link to={`/pulls/${pr.id}`}>{pr.title}</Link></td>
+                    <td><code>{shortSha(pr.headSha)}</code></td>
+                    <td>{pr.latestRun ? <RunStatusText status={pr.latestRun.status} /> : "—"}</td>
+                    <td>{pr.latestRun ? <RiskScore score={pr.latestRun.riskScore} level={pr.latestRun.riskLevel} /> : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <LoadMore shown={page.items.length} total={page.total} noun="pull requests" onClick={state.loadMore} />
+          </>
         )}
       </Loadable>
     </section>
@@ -117,8 +125,9 @@ export function RunReport({ runId }: { runId: string }) {
   const run = useAsync(() => api.run(runId), runId);
   const changes = useAsync(() => api.changes(runId), runId);
   const impact = useAsync(() => api.impact(runId), runId);
-  const findings = useAsync(() => api.findings(runId), runId);
+  const findings = usePages((page) => api.findings(runId, page), runId);
   const tests = useAsync(() => api.tests(runId), runId);
+  const mergeBase = run.data?.summary?.mergeBaseSha as string | undefined;
   return (
     <Loadable state={run}>
       {(r) => (
@@ -130,6 +139,9 @@ export function RunReport({ runId }: { runId: string }) {
               <p className="meta">
                 <RunStatusText status={r.status} /> {r.executionMode} · attempt {r.attempt} · base{" "}
                 <code>{shortSha(r.baseSha)}</code> → head <code>{shortSha(r.headSha)}</code>
+                {mergeBase && mergeBase !== r.baseSha && (
+                  <span> · branched off at <code>{shortSha(mergeBase)}</code>, which the change is compared with</span>
+                )}
                 {!r.latest && <span className="warn"> · historical run (a newer run exists)</span>}
               </p>
               {r.errorCode && <p className="error">Error: {r.errorCode}</p>}
@@ -146,7 +158,14 @@ export function RunReport({ runId }: { runId: string }) {
           {r.warnings && r.warnings.length > 0 && <p className="warn">Warnings: {r.warnings.join(", ")}</p>}
 
           <h3>Findings</h3>
-          <Loadable state={findings}>{(page) => <Findings findings={page.items} onFeedback={findings.reload} />}</Loadable>
+          <Loadable state={findings}>
+            {(page) => (
+              <>
+                <Findings findings={page.items} onFeedback={findings.reload} />
+                <LoadMore shown={page.items.length} total={page.total} noun="findings" onClick={findings.loadMore} />
+              </>
+            )}
+          </Loadable>
 
           <h3>Potential impact</h3>
           <Loadable state={impact}>{(graph) => <ImpactGraph nodes={graph.nodes} edges={graph.edges} />}</Loadable>

@@ -28,7 +28,7 @@ cp .env.example .env            # replace every placeholder with a random 24+ ch
 docker compose up -d --build --wait
 python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.txt
 .venv/bin/python scripts/demo.py discount-body-change    # prints the report URL
-.venv/bin/python scripts/smoke.py --broker-outage         # 29 end-to-end checks
+.venv/bin/python scripts/smoke.py --broker-outage         # 32 end-to-end checks
 ```
 
 Open `http://127.0.0.1:3000`, paste `DEV_API_TOKEN` from `.env`. Windows: use `.venv\Scripts\python` and
@@ -49,7 +49,7 @@ docker compose --profile runner up -d --wait
 
 ## Benchmark
 
-100 hand-labelled cases on three owned Java fixtures (`orders-service`, `inventory-service`, and the
+103 hand-labelled cases on three owned Java fixtures (`orders-service`, `inventory-service`, and the
 multi-module, Spring-wired `billing-service`). Baseline A is the symbol diff plus static rules only; B adds the
 call graph with a reverse traversal bounded to 5 calls, where interface dispatch is free
 ([ADR 0010](docs/adr/0010-impact-depth-and-dispatch.md)). B is what ships.
@@ -65,7 +65,7 @@ saw the fixture:
 | Related tests | 0.58 / 0.24 | 0.94 / 0.76 |
 
 That run missed the 0.85 impact-recall target and exposed four defects. They are fixed, and the shipped version
-gets all 101 cases right, but on data it has now seen: read that as a green regression suite, not as accuracy.
+gets all 103 cases right, but on data it has now seen: read that as a green regression suite, not as accuracy.
 Reproduce with `python benchmark/run_benchmark.py`; details in the
 [benchmark report](docs/evaluation/benchmark-report.md).
 

@@ -197,6 +197,61 @@ class JavaIndexerTest {
     }
 
     @Test
+    void declarationsOutsideMethodsChangeTheClassHash(@TempDir Path temp) throws IOException {
+        record Edit(String before, String after) {}
+        var edits = List.of(
+                new Edit("class X { static int a; static { a = 1; } }", "class X { static int a; static { a = 2; } }"),
+                new Edit("class X { int a; { a = 1; } }", "class X { int a; { a = 2; } }"),
+                new Edit("@interface X { String level() default \"INFO\"; }", "@interface X { String level() default \"WARN\"; }"),
+                new Edit("class X<T extends Number> {}", "class X<T extends Comparable<T>> {}"),
+                new Edit("sealed interface X permits A, B {}", "sealed interface X permits A {}"));
+        for (Edit edit : edits) {
+            var before = indexSource(temp, edit.before()).get("p.X");
+            var after = indexSource(temp, edit.after()).get("p.X");
+            assertNotEquals(before.bodyHash(), after.bodyHash(), edit.after());
+            assertNotEquals(before.shapeHash(), after.shapeHash(), "not a field-only change: " + edit.after());
+        }
+        assertEquals("record X<T>(java.util.List<T> items, int... rest)",
+                indexSource(temp, "record X<T>(java.util.List<T> items, int... rest) {}").get("p.X").signature());
+    }
+
+    @Test
+    void compactConstructorsAreSymbolsWithCallers(@TempDir Path temp) throws IOException {
+        String source = """
+                record X(java.util.List<String> names, long v) {
+                    X { if (v < %d) throw new IllegalArgumentException(check(names)); }
+                    X(long v) { this(java.util.List.of(), v); }
+                    static String check(java.util.List<String> names) { return ""; }
+                }
+                class User { X make() { return new X(java.util.List.of("a"), 1); } X other() { return new X(1); } }
+                """;
+        String key = "p.X#<init>(java.util.List,long)";
+        var before = indexSource(temp, source.formatted(0)).get(key);
+        assertEquals("CONSTRUCTOR", before.kind());
+        assertEquals("PACKAGE", before.visibility());
+        assertEquals(" X(java.util.List<String>, long)", before.signature());
+        assertNotEquals(before.bodyHash(), indexSource(temp, source.formatted(1)).get(key).bodyHash());
+        var calls = new JavaIndexer().index(temp, SourceScanner.Limits.defaults()).calls();
+        assertTrue(calls.stream().anyMatch(c -> c.caller().equals(key) && "p.X#check(java.util.List)".equals(c.callee())));
+        var callers = calls.stream().filter(c -> key.equals(c.callee())).map(IndexArtifact.Call::caller).toList();
+        assertEquals(List.of("p.User#make()", "p.X#<init>(long)"), callers);
+        // The components are declared on the record itself, so its users stay linked to the class as well.
+        assertTrue(calls.stream().anyMatch(c -> c.caller().equals("p.User#make()") && "p.X".equals(c.callee())
+                && "TYPE_LEVEL".equals(c.reason())));
+    }
+
+    @Test
+    void packagesNamedLikeBuildFoldersAreScanned(@TempDir Path temp) throws IOException {
+        for (String dir : List.of("src/main/java/p/vendor", "mod/src/test/java/p/out", "target/gen", "vendor/src/main/java/q")) {
+            Files.createDirectories(temp.resolve(dir));
+            Files.writeString(temp.resolve(dir).resolve("A.java"), "class A {}");
+        }
+        var files = SourceScanner.scan(temp, SourceScanner.Limits.defaults()).files();
+        assertEquals(List.of("mod/src/test/java/p/out/A.java", "src/main/java/p/vendor/A.java"),
+                files.stream().map(SourceScanner.SourceFile::relative).toList());
+    }
+
+    @Test
     void limitsTruncateExplicitly() throws IOException {
         var artifact = new JavaIndexer().index(FIXTURE, new SourceScanner.Limits(3, 1_000_000, 50_000_000));
         assertFalse(artifact.complete());
@@ -238,6 +293,12 @@ class JavaIndexerTest {
     private static Map<String, IndexArtifact.Symbol> index(Path root) throws IOException {
         return new JavaIndexer().index(root, SourceScanner.Limits.defaults()).symbols().stream()
                 .collect(Collectors.toMap(IndexArtifact.Symbol::key, Function.identity()));
+    }
+
+    private static Map<String, IndexArtifact.Symbol> indexSource(Path root, String body) throws IOException {
+        Files.createDirectories(root.resolve("src/main/java/p"));
+        Files.writeString(root.resolve("src/main/java/p/X.java"), "package p;\n" + body);
+        return index(root);
     }
 
     static void copy(Path from, Path to) throws IOException {

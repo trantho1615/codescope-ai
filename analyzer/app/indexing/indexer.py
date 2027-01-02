@@ -38,6 +38,8 @@ def run_indexer(root: Path, out: Path, *, jar: Path, java: str = "java", timeout
         raise IndexerError("INDEXER_TIMEOUT") from error
     except OSError as error:
         raise IndexerError("INDEXER_UNAVAILABLE") from error
+    if completed.returncode < 0:  # ended by a signal, e.g. 9 from the kernel's out-of-memory killer
+        raise IndexerError(f"INDEXER_KILLED_{-completed.returncode}")
     if completed.returncode != 0:
         raise IndexerError(f"INDEXER_EXIT_{completed.returncode}")
     try:

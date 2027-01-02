@@ -207,6 +207,11 @@ def test_refusal_truncation_errors_and_bad_json_fail_closed_with_a_code():
         (lambda r: httpx.Response(200, text="not json"), "FAILED", "INVALID_RESPONSE"),
         (lambda r: httpx.Response(200, json=[]), "FAILED", "INVALID_RESPONSE"),
         (lambda r: httpx.Response(200, json=completion("not json")), "REJECTED_OUTPUT", "INVALID_OUTPUT"),
+        (
+            lambda r: httpx.Response(200, json=completion([{"text": "{}"}])),
+            "REJECTED_OUTPUT",
+            "INVALID_OUTPUT",
+        ),
     ]
     for handler, status, code in cases:
         llm, _ = provider(handler)

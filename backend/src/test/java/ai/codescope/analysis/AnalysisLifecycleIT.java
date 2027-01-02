@@ -147,6 +147,31 @@ class AnalysisLifecycleIT extends IntegrationBase {
         assertTrue(get("/api/v1/analyses/" + second).path("latest").asBoolean());
     }
 
+    @Test void returningToAnEarlierHeadMakesItsRunCurrentAgain() throws Exception {
+        UUID first = webhook(null);
+        assertEquals(200, start(first, eventOf(first)));
+        UUID second = webhook("c".repeat(40));
+        assertEquals("SUPERSEDED", status(first));
+
+        assertEquals(first, webhook(null), "same base, head and configuration");
+        assertEquals("SUPERSEDED", status(second));
+        assertEquals("QUEUED", status(first), "it never finished, so it is queued again");
+        assertEquals(2, db.queryForObject("SELECT attempt FROM analysis_runs WHERE id=?", Integer.class, first));
+        assertEquals("b".repeat(40), db.queryForObject("SELECT latest_head_sha FROM pull_requests", String.class));
+        assertEquals(first, db.queryForObject("SELECT latest_run_id FROM pull_requests", UUID.class));
+        assertEquals(200, start(first, eventOf(first)));
+        assertEquals(204, submit(first, result(first)).statusCode());
+
+        // A finished run is shown again as it is: same commits, same result.
+        UUID third = webhook("d".repeat(40));
+        int events = count("outbox_events");
+        assertEquals(first, webhook(null));
+        assertEquals("COMPLETED", status(first));
+        assertEquals("SUPERSEDED", status(third));
+        assertEquals(events, count("outbox_events"));
+        assertTrue(get("/api/v1/analyses/" + first).path("latest").asBoolean());
+    }
+
     @Test void failedRunCanBeRetriedWithANewEvent() throws Exception {
         UUID run = webhook(null);
         String firstEvent = eventOf(run);

@@ -1,5 +1,7 @@
 import io
 import json
+import os
+import subprocess
 import tarfile
 
 import httpx
@@ -13,6 +15,7 @@ from app.indexing.source import (
     extract_safely,
     fixture_sha,
 )
+from app.pipeline import failed_result
 
 
 def tarball(entries):
@@ -126,3 +129,56 @@ def test_indexer_errors_are_coded(tmp_path):
     with pytest.raises(IndexerError) as missing:
         run_indexer(tmp_path, tmp_path / "o.json", jar=tmp_path / "x.jar", java="no-such-java-binary")
     assert missing.value.code == "INDEXER_UNAVAILABLE"
+
+
+def test_indexer_killed_by_a_signal_has_a_valid_error_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "app.indexing.indexer.subprocess.run", lambda *a, **k: subprocess.CompletedProcess(a, -9)
+    )
+    with pytest.raises(IndexerError) as killed:
+        run_indexer(tmp_path, tmp_path / "o.json", jar=tmp_path / "x.jar")
+    assert killed.value.code == "INDEXER_KILLED_9"
+    failed_result("00000000-0000-4000-8000-000000000001", killed.value.code)  # must satisfy the contract
+
+
+def test_java_packages_named_like_build_folders_are_kept_and_real_ones_are_reported(tmp_path):
+    names = (
+        "r/src/main/java/com/acme/vendor/Pay.java",
+        "r/mod/src/test/java/com/acme/build/PayTest.java",
+        "r/target/generated-sources/Gen.java",
+        "r/vendor/lib/src/main/java/Lib.java",
+        "r/build/notes.txt",
+    )
+    skipped = set()
+    extract_safely(tarball([(n, b"class X {}", "file") for n in names]), tmp_path, 10_000, skipped=skipped)
+    kept = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*.java"))
+    assert kept == ["mod/src/test/java/com/acme/build/PayTest.java", "src/main/java/com/acme/vendor/Pay.java"]
+    assert skipped == {"target", "vendor"}
+
+
+def test_truncated_archive_is_a_source_error(tmp_path):
+    whole = tarball([("r/src/A.java", os.urandom(50_000), "file")]).read()
+    with pytest.raises(SourceError) as error:
+        extract_safely(io.BytesIO(whole[: len(whole) // 2]), tmp_path / "out", 100_000)
+    assert error.value.code == "SOURCE_ARCHIVE_INVALID"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (200, {"merge_base_commit": {"sha": "c" * 40}}, "c" * 40),
+        (200, {"merge_base_commit": {"sha": "../x"}}, None),
+        (200, ["unexpected"], None),
+        (404, {"message": "No common ancestor"}, None),
+    ],
+)
+def test_merge_base_comes_from_the_compare_endpoint(status, body, expected):
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, request.headers["Authorization"]))
+        return httpx.Response(status, json=body)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert GitHubTarballProvider(client, "o/r", "token").merge_base("a" * 40, "b" * 40) == expected
+    assert seen == [(f"/repos/o/r/compare/{'a' * 40}...{'b' * 40}", "Bearer token")]

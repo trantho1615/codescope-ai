@@ -1,7 +1,7 @@
 # benchmark
 
 - `fixtures/repos/<fixture>/base/` — owned Java fixtures, indexed statically; the tests of the first two can run
-  in the isolated sandbox: `orders-service` (15 `dev` cases), `inventory-service` (44 `holdout` cases) and the
+  in the isolated sandbox: `orders-service` (17 `dev` cases), `inventory-service` (44 `holdout` cases) and the
   multi-module, Spring-wired `billing-service` (42 `holdout-2` cases).
 - `cases/<id>/` — `head/` overlay files plus `case.json`: `base` fixture, `split`, optional `deleted` paths and
   hand-written ground truth (changed, impacted, entrypoints, tests, status, required rules, optional

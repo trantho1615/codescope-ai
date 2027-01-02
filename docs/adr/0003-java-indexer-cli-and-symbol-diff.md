@@ -27,3 +27,13 @@ Trạng thái: Đã chấp nhận — 08/12/2026
 Field chỉ được theo dõi khi truy cập trực tiếp trong mã nguồn của project; truy cập qua reflection, getter do Lombok sinh ra hay field của thư viện ngoài thì không.
 
 Reflection, proxy, DI, annotation meta/composed của Spring, method reference sang thư viện, đổi tên (RENAME) symbol chưa được nhận diện. Thư viện ngoài không có trên classpath nên lời gọi vào thư viện được đếm `externalCalls`, không tạo cạnh.
+
+## Cập nhật 02/01/2027 (indexer 0.5.0)
+
+- **Khai báo nằm ngoài method cũng là thay đổi.** Constructor rút gọn của record (`Money { ... }`) là một symbol CONSTRUCTOR. Khối khởi tạo, thành viên annotation, tham số kiểu và `permits` nằm trong hash của class. Trước đó sửa các chỗ này cho kết quả 0 thay đổi, điểm 0.
+- **Route là một phần của method.** Method có route khác giữa base và head được coi là bị sửa dù thân giữ nguyên, vì `@RequestMapping` trên class đổi route của mọi handler. Các annotation khác trên class controller (ví dụ `@PreAuthorize`) tạo cạnh `class-level` mức `POSSIBLE` từ handler tới class.
+- **Khi khóa chỉ phân giải được ở một phía, khóa của head được dùng**, vì đồ thị dựng từ head.
+
+**Chủ ý không báo:** lời gọi không phân giải được và không trùng tên với symbol nào của project không xuất hiện trong `/impact` hay `unresolvedReferences`. Hầu hết là lời gọi thư viện; liệt kê ra sẽ che mất các tham chiếu mơ hồ thật sự trong project. Bộ đếm `unresolvedReferences` chỉ đếm lời gọi trùng tên với quá nhiều symbol.
+
+**Giá trị có trong schema nhưng chưa dùng:** cạnh `CONTAINS`, trạng thái `DISPROVED`, nguồn `COMBINED`, cột `error_message_sanitized`. Chúng có trong đặc tả §4.1 và được giữ để không phải đổi schema khi cần. Cột `owner_user_id` của đặc tả chưa tạo vì chưa có đăng nhập theo người dùng.

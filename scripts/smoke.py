@@ -31,7 +31,7 @@ from fixture_client import (
     webhook_payload,
 )
 
-CASES = {"discount-body-change": 101, "repository-find-change": 102, "parse-error": 103}
+CASES = ("discount-body-change", "repository-find-change", "parse-error")
 REGRESSION_CASE = "discount-body-change"
 REGRESSION_TEST = "com.acme.orders.pricing.DiscountPolicyTest#discountsLoyalCustomers()"
 PASSED: list[str] = []
@@ -85,6 +85,8 @@ def run_case(client: httpx.Client, env: dict, case_id: str, pr_number: int) -> s
     delivery = str(uuid.uuid4())
     accepted = send_webhook(client, env["GITHUB_WEBHOOK_SECRET"], body, delivery)
     check(f"{case_id}: webhook accepted", accepted.status_code == 202, accepted.text)
+    # A reused run was produced by an earlier release and would hide a broken worker in this one.
+    check(f"{case_id}: a new run was scheduled", accepted.json()["outcome"] == "QUEUED", accepted.text)
     duplicate = send_webhook(client, env["GITHUB_WEBHOOK_SECRET"], body, delivery)
     check(f"{case_id}: duplicate delivery ignored", duplicate.json().get("outcome") == "DUPLICATE_DELIVERY")
     run_id = accepted.json()["runId"]
@@ -165,11 +167,10 @@ def main() -> int:
             "API accepts the API token", client.get("/api/v1/repositories", headers=auth).status_code == 200
         )
         if args.mode == "full":
-            # Runs are reused per PR, SHAs and analyzer config, and the runner setting is not part of that
-            # config: other PR numbers when it is on let both modes be checked against one database.
-            offset = 100 if runner_enabled() else 0
-            for case, number in CASES.items():
-                run_case(client, env, case, number + offset)
+            # Runs are reused per PR, SHAs and analyzer config: fresh numbers make this release do the work.
+            first = secrets.randbelow(10**8) + 10**6
+            for number, case in enumerate(CASES, first):
+                run_case(client, env, case, number)
             if args.broker_outage:
                 broker_outage(client, env)
         metrics = client.get("/actuator/prometheus").text

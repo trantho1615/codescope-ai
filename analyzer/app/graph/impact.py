@@ -12,6 +12,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 MAX_NAME_CANDIDATES = 3
+# Steps that are not calls in the source, so they do not use up the depth budget.
+FREE_STEPS = {"override", "class-level"}
 # JUnit runs these around every test of the class, without any call in the source.
 LIFECYCLE_ANNOTATIONS = {"BeforeEach", "BeforeAll", "AfterEach", "AfterAll"}
 
@@ -22,7 +24,7 @@ class Edge:
     target: str
     edge_type: str  # CALLS | DEPENDS_ON
     resolution: str  # RESOLVED | POSSIBLE
-    via: str  # call | type-level | field | override | name-arity | lifecycle
+    via: str  # call | type-level | class-level | field | override | name-arity | lifecycle
     detail: str | None = None  # field name for via=field
 
 
@@ -34,6 +36,7 @@ class CodeGraph:
     reverse: dict[str, list[Edge]] = field(default_factory=lambda: defaultdict(list))
     ambiguous_references: int = 0
     unmatched_references: int = 0
+    deleted: set[str] = field(default_factory=set)  # symbols that exist in the base only
 
     def add(self, edge: Edge) -> None:
         if edge.source == edge.target:
@@ -127,6 +130,10 @@ def _artifact_edges(artifact: dict) -> tuple[list[Edge], int, int]:
             if parent in symbols:
                 # Dynamic dispatch: a call to the supertype method may run this override.
                 edges.append(Edge(parent, s["key"], "CALLS", "POSSIBLE", "override"))
+        owner = s["key"].split("#", 1)[0]
+        if s.get("entrypoint") and owner in symbols:
+            # Annotations on the controller class (security, base path) apply to every handler.
+            edges.append(Edge(s["key"], owner, "DEPENDS_ON", "POSSIBLE", "class-level"))
     edges.extend(_lifecycle_edges(artifact))
     return edges, ambiguous, unmatched
 
@@ -139,6 +146,7 @@ def build_graph(head: dict, base: dict, deleted: set[str]) -> CodeGraph:
             symbols.setdefault(s["key"], s)
     test_files = {f["path"] for f in head["files"] + base["files"] if f["testSource"]}
     graph = CodeGraph(symbols, {k for k, s in symbols.items() if s["file"] in test_files})
+    graph.deleted = set(deleted)
     head_edges, graph.ambiguous_references, graph.unmatched_references = _artifact_edges(head)
     for edge in head_edges:
         if edge.source in symbols and edge.target in symbols:
@@ -196,7 +204,8 @@ def reverse_impact(
 
     Field edges are followed only for the fields that changed in a seed class, so adding an unused field does
     not mark every member that reads some other field of the class. When a class is known to differ in fields
-    only (``field_only``), type-level references to it (construction, record accessors) are not followed."""
+    only (``field_only``), type-level references to it (construction, record accessors) are not followed.
+    Class-level edges lead from a changed controller class to its own handlers and nowhere else."""
     changed_fields = changed_fields or {}
     reached: dict[str, Reach] = {}
     queue: list[tuple[int, int, int, str, Reach]] = []
@@ -222,7 +231,9 @@ def reverse_impact(
                 continue
             if edge.via == "type-level" and here.depth == 0 and current in (field_only or ()):
                 continue
-            calls = here.calls + (edge.via != "override")
+            if edge.via == "class-level" and (here.depth > 0 or current in (field_only or ())):
+                continue
+            calls = here.calls + (edge.via not in FREE_STEPS)
             if edge.source in reached or calls > max_depth:
                 continue
             resolution = "POSSIBLE" if "POSSIBLE" in (edge.resolution, here.resolution) else "RESOLVED"
@@ -237,7 +248,3 @@ def reverse_impact(
         if k not in seed_keys and k not in tests and k not in graph.test_source
     }
     return ImpactResult(seeds_out, impacted, tests, truncated)
-
-
-def entrypoints(graph: CodeGraph, keys: set[str]) -> list[str]:
-    return sorted(k for k in keys if graph.symbols.get(k, {}).get("entrypoint"))

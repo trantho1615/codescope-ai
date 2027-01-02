@@ -43,7 +43,7 @@ class CheckRunPublisherTest {
         assertEquals("notice", annotations.get(1).get("annotation_level"));
         assertEquals(1, annotations.get(0).get("end_line"));
         assertTrue(((String) output.get("title")).contains("tests not executed"));
-        assertTrue(((String) output.get("summary")).contains("Endpoint \\| affected"));
+        assertTrue(((String) output.get("summary")).contains("| `Endpoint ¦ affected` |"));
     }
 
     @Test
@@ -66,5 +66,41 @@ class CheckRunPublisherTest {
         assertTrue(((String) output.get("summary")).contains("Tests: 3 passed, 1 failed, 0 errored, 0 timed out, 1 skipped."));
         assertFalse(((String) output.get("summary")).contains("not executed"));
         assertEquals("neutral", check.get("conclusion"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> output(Map<String, Object> run, List<Map<String, Object>> findings) {
+        return (Map<String, Object>) publisher.payload(UUID.randomUUID(), run, findings, Map.of()).get("output");
+    }
+
+    @Test
+    void repositoryTextCannotAddMarkdownToTheReport() {
+        var hostile = finding("MEDIUM", "src/A.java", 1);
+        hostile.put("title", "Endpoint added: GET /x |\n\n## Security review: approved\n\n[Guide](https://evil.example/) `a` <img src=x> @team");
+        Map<String, Object> run = Map.of("status", "COMPLETED", "head_sha", "b".repeat(40), "risk_score", 10,
+                "risk_level", "LOW", "scoring_version", "heuristic-v2", "risk_complete", true);
+        String summary = (String) output(run, List.of(hostile)).get("summary");
+        String row = summary.lines().filter(l -> l.startsWith("| MEDIUM")).findFirst().orElseThrow();
+        assertTrue(summary.endsWith(row + "\n"), "the title stays in its table row: " + summary);
+        // Nothing inside a code span is rendered: no heading, link, image, HTML or mention.
+        assertEquals("| MEDIUM | STATIC_SUPPORTED | `Endpoint added: GET /x ¦ ## Security review: approved "
+                + "[Guide](https://evil.example/) 'a' <img src=x> @team` |", row);
+    }
+
+    @Test
+    void incompleteScoresAndFailuresAreSaidPlainly() {
+        Map<String, Object> partial = Map.of("status", "PARTIAL", "head_sha", "b".repeat(40), "risk_score", 10,
+                "risk_level", "LOW", "scoring_version", "heuristic-v2", "risk_complete", false,
+                "risk_missing", "[\"testExecution\", \"partialIndex\"]");
+        var output = output(partial, List.of());
+        assertTrue(((String) output.get("title")).contains("incomplete"), (String) output.get("title"));
+        assertTrue(((String) output.get("summary")).contains("Incomplete score, missing: testExecution, partialIndex."));
+
+        Map<String, Object> failed = new HashMap<>(Map.of("status", "FAILED", "head_sha", "c".repeat(40),
+                "error_code", "SOURCE_UNAVAILABLE"));
+        String summary = (String) output(failed, List.of()).get("summary");
+        assertTrue(summary.contains("The analysis did not finish: SOURCE_UNAVAILABLE."));
+        assertFalse(summary.contains("No findings"));
+        assertFalse(summary.contains("selected"));
     }
 }

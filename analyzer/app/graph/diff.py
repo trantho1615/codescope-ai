@@ -1,6 +1,7 @@
 """Symbol-level diff between two index artifacts.
 
-A symbol is MODIFIED when its normalized body hash differs (formatting/comment-only edits do not count),
+A symbol is MODIFIED when its normalized body hash differs (formatting/comment-only edits do not count) or
+when its HTTP route differs, which a class-level mapping can change without touching the method. It is
 ADDED/DELETED when its stable key appears/disappears. Symbols in files that failed to parse in either
 snapshot are excluded and reported as UNPARSED instead of being misread as deletions.
 """
@@ -22,6 +23,8 @@ class SymbolChange:
     is_test: bool
     test_source: bool
     key_resolved: bool
+    old_visibility: str | None = None  # None for ADD
+    old_entrypoint: dict | None = None
 
 
 @dataclass
@@ -65,7 +68,8 @@ def loose_key(key: str) -> str:
 def _reconcile_unresolved(old: dict, new: dict) -> None:
     """When resolution fails in one snapshot only (e.g. a referenced file stopped parsing), the same
     declaration gets a source-spelled key. Re-key such one-to-one matches so they are not reported
-    as a deletion plus an addition."""
+    as a deletion plus an addition. The head key wins: the graph is built from the head, so the change has
+    to carry a key the graph knows."""
     only_old = {k: s for k, s in old.items() if k not in new}
     only_new = {k: s for k, s in new.items() if k not in old}
     groups: dict[str, tuple[list, list]] = {}
@@ -79,9 +83,7 @@ def _reconcile_unresolved(old: dict, new: dict) -> None:
         o, n = old[olds[0]], new[news[0]]
         if o["keyResolved"] and n["keyResolved"]:
             continue  # both precise: a genuine signature change
-        canonical = olds[0] if o["keyResolved"] else news[0]
-        old[canonical] = old.pop(olds[0])
-        new[canonical] = new.pop(news[0])
+        old[news[0]] = old.pop(olds[0])
 
 
 def _field_changes(before: dict, after: dict) -> set[str]:
@@ -99,7 +101,12 @@ def diff_artifacts(base: dict, head: dict) -> DiffResult:
     result = DiffResult(unparsed_files=sorted(unparsed))
     for key in sorted(old.keys() | new.keys()):
         before, after = old.get(key), new.get(key)
-        if before and after and before["bodyHash"] == after["bodyHash"]:
+        if (
+            before
+            and after
+            and before["bodyHash"] == after["bodyHash"]
+            and before.get("entrypoint") == after.get("entrypoint")
+        ):
             continue
         change_type = "MODIFY" if before and after else ("ADD" if after else "DELETE")
         current = after or before
@@ -123,6 +130,8 @@ def diff_artifacts(base: dict, head: dict) -> DiffResult:
                 is_test=current["isTest"],
                 test_source=current["file"] in test_files,
                 key_resolved=current["keyResolved"],
+                old_visibility=before["visibility"] if before else None,
+                old_entrypoint=before.get("entrypoint") if before else None,
             )
         )
     return result

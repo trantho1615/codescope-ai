@@ -55,6 +55,29 @@ describe("run report", () => {
     expect((post.init!.headers as Record<string, string>).Authorization).toBe("Bearer token-123");
   });
 
+  it("reaches findings after the first page and names the commit used as the base", async () => {
+    const finding = (i: number) => ({ id: `f${i}`, ruleId: "R", title: `Finding ${i}`, description: "d",
+      severity: "LOW", confidenceLabel: "LOW", verificationStatus: "STATIC_SUPPORTED", filePath: null, lineStart: null,
+      source: "RULE", latestFeedback: null, feedbackCount: 0, evidence: [] });
+    const run = `/api/v1/analyses/${RUN}`;
+    const pages: Record<string, unknown> = {
+      ...responses,
+      [run]: { ...(responses[run] as object), summary: { mergeBaseSha: "c".repeat(40) } },
+      [`${run}/findings?page=0&size=50`]: { page: 0, size: 50, total: 51, items: Array.from({ length: 50 }, (_, i) => finding(i)) },
+      [`${run}/findings?page=1&size=50`]: { page: 1, size: 50, total: 51, items: [finding(50)] },
+    };
+    vi.stubGlobal("fetch", async (url: string) =>
+      new Response(JSON.stringify(pages[url]), { status: pages[url] ? 200 : 404 }));
+    render(<App />);
+    expect(await screen.findByText("Finding 49")).toBeInTheDocument();
+    expect(screen.getByText("50 of 51 findings")).toBeInTheDocument();
+    expect(screen.getByText(/branched off at/)).toHaveTextContent("ccccccc");
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText("Finding 50")).toBeInTheDocument();
+    expect(screen.getByText("Finding 0")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
   it("asks for a token before calling the API", () => {
     sessionStorage.clear();
     render(<App />);

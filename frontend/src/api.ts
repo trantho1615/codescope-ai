@@ -70,7 +70,7 @@ export interface Run {
   attempt: number;
   latest: boolean;
   risk: Risk | null;
-  summary: Record<string, number | boolean> | null;
+  summary: Record<string, number | boolean | string> | null;
   testsExecuted: boolean;
   warnings: string[] | null;
   errorCode: string | null;

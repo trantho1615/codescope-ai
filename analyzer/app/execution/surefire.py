@@ -47,10 +47,11 @@ def maven_filter(test_ids: list[str]) -> str:
 
 
 def _case_outcome(case: Element) -> tuple[str, str]:
-    for tag, status in (("error", "ERROR"), ("failure", "FAIL")):
+    # <error> is an exception thrown by the test or the code under test: it ran and did not pass.
+    for tag in ("error", "failure"):
         node = case.find(tag)
         if node is not None:
-            return status, (node.get("message") or node.get("type") or tag)[:300]
+            return "FAIL", " ".join(filter(None, (node.get("type"), node.get("message"))))[:300] or tag
     if case.find("skipped") is not None:
         return "SKIPPED", "skipped by the test framework"
     return "PASS", ""

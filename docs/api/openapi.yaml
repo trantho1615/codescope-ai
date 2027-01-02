@@ -4,8 +4,10 @@ info:
   version: 2.0.0
   description: >-
     API đọc báo cáo phân tích tác động thay đổi cho Pull Request Java, webhook GitHub có chữ ký và API nội bộ
-    cho worker. Điểm rủi ro là heuristic để xếp hạng, không phải xác suất có lỗi. Test liên quan được chọn
-    nhưng chưa bao giờ được thực thi (status luôn SKIPPED). Xác thực hiện tại là bearer token dành cho môi
+    cho worker. Điểm rủi ro là heuristic để xếp hạng, không phải xác suất có lỗi. Test liên quan chỉ
+    được thực thi khi runner cô lập bật cho repository đó (ADR 0009), nếu không thì status là SKIPPED. Danh sách
+    repository, pull request và finding được phân trang; changes, impact và tests trả trọn vẹn vì hợp đồng kết
+    quả đã giới hạn kích thước (5.000 thay đổi, 2.000 node, 20.000 cạnh, 2.000 test, 8 MiB). Xác thực hiện tại là bearer token dành cho môi
     trường phát triển/tự host (ADR 0002, 0005), không dùng cho triển khai công khai.
 servers:
   - url: http://localhost:8080
@@ -25,7 +27,8 @@ paths:
       description: >-
         Xác minh HMAC-SHA256 trên raw body (so sánh thời gian hằng) trước khi parse; tối đa 1 MiB; không lưu
         payload thô. Chỉ pull_request opened/reopened/synchronize của cặp installation/repository trong
-        allowlist mới tạo run. Delivery lặp trả DUPLICATE_DELIVERY; snapshot tương đương trả EXISTING_RUN;
+        allowlist mới tạo run. Delivery lặp trả DUPLICATE_DELIVERY; snapshot tương đương trả EXISTING_RUN, hoặc
+        REQUEUED nếu PR quay lại head cũ mà run của nó đã bị supersede;
         head mới đánh dấu run cũ đang chờ/chạy là SUPERSEDED.
       parameters:
         - {in: header, name: X-Hub-Signature-256, required: true, schema: {type: string, pattern: '^sha256=[0-9a-f]{64}$'}}
@@ -75,7 +78,7 @@ paths:
     post:
       tags: [reports]
       operationId: requestAnalysis
-      description: "Idempotent: trả run hiện có của head hiện tại (EXISTING_RUN); chỉ xếp hàng lại (REQUEUED, attempt+1, event mới) khi run đó FAILED; tối đa 5 lần."
+      description: "Idempotent: trả run hiện có của head hiện tại (EXISTING_RUN); chỉ xếp hàng lại (REQUEUED, attempt+1, event mới) khi run đó FAILED (tối đa 5 lần) hoặc SUPERSEDED."
       parameters: [{$ref: '#/components/parameters/PrId'}]
       responses:
         '202': {description: "Kết quả lập lịch.", content: {application/json: {schema: {$ref: '#/components/schemas/Scheduled'}}}}
@@ -173,7 +176,7 @@ paths:
       description: >-
         Body là contracts/analysis-result-v1.schema.json (tối đa 8 MiB), được validate bằng chính file schema
         đó rồi ghi nguyên tử. Kết quả lặp của cùng event trả 204 mà không ghi lại. Từ chối test có trạng thái
-        khác SKIPPED và finding LLM tự nhận đã được xác minh.
+        khác SKIPPED mà không có digest của image sandbox, và finding LLM tự nhận đã được xác minh.
       parameters: [{$ref: '#/components/parameters/RunId'}]
       requestBody:
         required: true
@@ -240,6 +243,8 @@ components:
             properties:
               id: {type: string, format: uuid}
               fullName: {type: string}
+              installationId: {type: integer}
+              githubRepositoryId: {type: integer}
               defaultBranch: {type: string}
               pullRequests: {type: integer}
         page: {type: integer}

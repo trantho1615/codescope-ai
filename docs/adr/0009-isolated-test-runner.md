@@ -46,7 +46,9 @@ Trước quyết định này, mọi test liên quan đều ghi `SKIPPED`. Hệ 
 - **Proxy không lọc nội dung request tạo container.** Nếu `test-runner` bị chiếm quyền, kẻ tấn công vẫn có thể tạo container privileged. Hàng rào thật là: `test-runner` có bề mặt nhỏ (một endpoint, có token, không ra Internet) và không chạy code của repository.
 - Ranh giới cô lập là container `runc` bên trong VM WSL2, không phải sandbox ở mức kernel. Vì vậy chỉ được đưa repo mình tin vào allowlist.
 - Test chỉ chạy một lần, không retry, nên test flaky có thể tạo hồi quy giả. Finding có ghi rõ điều này.
+- **FAIL gồm cả test ném exception** (`<error>` của surefire), không chỉ assertion sai (sửa 02/01/2027). Ví dụ: PR gây `NullPointerException`, test PASS ở base, thì đó là hồi quy. `ERROR` chỉ còn nghĩa là test không có kết quả: build hỏng, sandbox lỗi, hoặc báo cáo thiếu test đó.
+- **PR từ fork của repo trong allowlist vẫn được chạy test.** Runner chỉ xét repo đích. Code đó chạy trong sandbox như mọi test khác, nhưng ranh giới chỉ là container. Không đưa vào allowlist một repo nhận PR từ người lạ.
 - Head FAIL trong khi base ERROR/TIMEOUT thì không quy được lỗi cho bên nào. Build head lỗi (ví dụ lỗi compile do PR gây ra) ghi `ERROR`, chưa thành finding.
 - `exitCode` là mã thoát của cả lần chạy sandbox, không phải của từng test.
-- Backend tái sử dụng run theo bộ (PR, base, head, cấu hình analyzer), mà cấu hình analyzer không gồm trạng thái runner. Hệ quả: bật runner xong, một SHA đã phân tích từ trước sẽ không tự chạy lại. Smoke dùng số PR khác nhau cho hai chế độ vì lý do này.
+- `RUNNER_ENABLED` nằm trong định danh của run, nên bật runner rồi yêu cầu phân tích lại thì SHA cũ được chạy lại. `RUNNER_REPOSITORY_ALLOWLIST` thì không: thêm repo vào allowlist không làm kết quả cũ hết hiệu lực.
 - Mỗi runner chỉ chạy một sandbox tại một thời điểm; yêu cầu thứ hai nhận 429, và worker ghi `SKIPPED` "runner unavailable".

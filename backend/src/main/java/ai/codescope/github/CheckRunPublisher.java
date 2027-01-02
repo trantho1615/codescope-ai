@@ -27,7 +27,8 @@ public class CheckRunPublisher {
 
     public void publish(UUID runId) {
         var run = db.queryForMap("""
-                SELECT r.status, r.head_sha, r.risk_score, r.risk_level, r.scoring_version, repo.full_name,
+                SELECT r.status, r.head_sha, r.risk_score, r.risk_level, r.scoring_version, r.risk_complete,
+                r.risk_missing::text AS risk_missing, r.error_code, repo.full_name,
                 i.github_installation_id, repo.github_repo_id
                 FROM analysis_runs r JOIN pull_requests pr ON pr.id=r.pull_request_id
                 JOIN repositories repo ON repo.id=pr.repository_id JOIN github_installations i ON i.id=repo.installation_id
@@ -48,13 +49,23 @@ public class CheckRunPublisher {
         long total = tests.values().stream().mapToLong(Long::longValue).sum();
         long skipped = tests.getOrDefault("SKIPPED", 0L);
         long executed = total - skipped;
+        boolean failed = "FAILED".equals(run.get("status"));
+        boolean incomplete = Boolean.FALSE.equals(run.get("risk_complete"));
         String testNote = executed == 0 ? "tests not executed" : executed + " of " + total + " tests executed";
         String title = run.get("risk_score") == null
                 ? "Analysis " + String.valueOf(run.get("status")).toLowerCase()
                 : "Risk " + run.get("risk_score") + "/100 (" + run.get("risk_level") + ", " + run.get("scoring_version")
-                        + ", " + testNote + ")";
+                        + (incomplete ? ", incomplete" : "") + ", " + testNote + ")";
+        if (failed) {
+            return check(runId, run, title, "The analysis did not finish: " + run.get("error_code") + ". There is no score"
+                    + " and no list of findings, which says nothing about the change itself.", List.of());
+        }
         StringBuilder summary = new StringBuilder("Change-impact analysis. The score is a heuristic ranking aid, ")
                 .append("not a probability of a defect. ");
+        if (incomplete) {
+            String missing = String.valueOf(run.get("risk_missing")).replaceAll("[\\[\\]\"]", "");
+            summary.append("Incomplete score, missing: ").append(missing).append(". ");
+        }
         if (executed == 0) {
             summary.append("Tests were selected but not executed.\n\n");
         } else {
@@ -67,7 +78,7 @@ public class CheckRunPublisher {
         summary.append("| Severity | Verification | Finding |\n|---|---|---|\n");
         findings.stream().limit(15).forEach(f -> summary.append("| ").append(f.get("severity")).append(" | ")
                 .append(f.get("verification_status")).append(" | ")
-                .append(String.valueOf(f.get("title")).replace("|", "\\|")).append(" |\n"));
+                .append(code(String.valueOf(f.get("title")))).append(" |\n"));
         if (findings.isEmpty()) summary.append("| - | - | No findings |\n");
         List<Map<String, Object>> annotations = new ArrayList<>();
         for (var f : findings) {
@@ -80,13 +91,18 @@ public class CheckRunPublisher {
                 case "HIGH", "CRITICAL", "MEDIUM" -> "warning";
                 default -> "notice";
             });
-            a.put("title", truncate((String) f.get("title"), 255));
+            a.put("title", truncate(oneLine((String) f.get("title")), 255));
             a.put("message", truncate((String) f.get("description"), 64_000));
             annotations.add(a);
         }
+        return check(runId, run, title, summary.toString(), annotations);
+    }
+
+    private Map<String, Object> check(UUID runId, Map<String, Object> run, String title, String summary,
+                                      List<Map<String, Object>> annotations) {
         Map<String, Object> output = new LinkedHashMap<>();
         output.put("title", truncate(title, 255));
-        output.put("summary", truncate(summary.toString(), 65_000));
+        output.put("summary", truncate(summary, 65_000));
         output.put("annotations", annotations);
         Map<String, Object> check = new LinkedHashMap<>();
         check.put("name", "CodeScope AI");
@@ -97,6 +113,18 @@ public class CheckRunPublisher {
         check.put("conclusion", "neutral");
         check.put("output", output);
         return check;
+    }
+
+    private static String oneLine(String value) {
+        return value == null ? null : value.replaceAll("[\\s\\p{Cntrl}]+", " ").strip();
+    }
+
+    /**
+     * A title holds text from the repository, such as a route, and is shown under the app's name. In a code span
+     * none of it is rendered as Markdown. The span cannot be closed early, and no pipe can end the table cell.
+     */
+    private static String code(String value) {
+        return '`' + oneLine(value).replace('`', '\'').replace('|', '¦') + '`';
     }
 
     private static String truncate(String value, int max) {

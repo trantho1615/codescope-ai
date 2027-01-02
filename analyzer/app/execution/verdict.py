@@ -1,4 +1,7 @@
-"""What a head failure means once compared with the base (design §6, spec §6.7).
+"""FAIL covers a failed assertion and a thrown exception. ERROR means the test produced no result of its own:
+the build failed, the sandbox broke or the report lacks the test.
+
+What a head failure means once compared with the base (design §6, spec §6.7).
 
 REGRESSION   head FAIL, base PASS: this change broke the test (traceable, TEST_SUPPORTED).
 NEW_FAILING  head FAIL, test absent in base: a new test fails; no baseline to compare with.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, type Risk, type RunStatus, type Severity } from "../api";
+import { ApiError, type Page, type Risk, type RunStatus, type Severity } from "../api";
 
 /** Loads data for `key`; reloads when `key` changes or `reload()` is called. Stale responses are ignored. */
 export function useAsync<T>(load: () => Promise<T>, key: string) {
@@ -19,6 +19,31 @@ export function useAsync<T>(load: () => Promise<T>, key: string) {
   }, [key, version]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { ...state, reload };
+}
+
+/** A paged list that grows on demand. Every loaded page is fetched again on reload, so the list stays in step. */
+export function usePages<T>(load: (page: number) => Promise<Page<T>>, key: string) {
+  const [pages, setPages] = useState(1);
+  const state = useAsync(async () => {
+    const loaded = await Promise.all(Array.from({ length: pages }, (_, page) => load(page)));
+    return { items: loaded.flatMap((p) => p.items), total: loaded[0].total };
+  }, `${key}:${pages}`);
+  const loadMore = useCallback(() => setPages((n) => n + 1), []);
+  return { ...state, loadMore };
+}
+
+export function LoadMore({ shown, total, noun, onClick }: {
+  shown: number;
+  total: number;
+  noun: string;
+  onClick: () => void;
+}) {
+  if (shown >= total) return null;
+  return (
+    <p className="meta">
+      <span>{shown} of {total} {noun}</span> <button onClick={onClick}>Load more</button>
+    </p>
+  );
 }
 
 export function Loadable<T>({

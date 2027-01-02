@@ -178,6 +178,10 @@
       "base": "fixtures/repos/billing-service/base",
       "case": "cases/bil-zero-constant-change"
     },
+    "cade9508b072c58fc6f1e6d288dd3fdc74136e1b": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/controller-base-path-changed"
+    },
     "6a6e8062704089765cc3ddc2a8ceaa5fb433d1aa": {
       "base": "fixtures/repos/orders-service/base",
       "case": "cases/controller-change"
@@ -401,6 +405,10 @@
     "3ec2f30b26e5dc70b03b351460d3d39a68209a5f": {
       "base": "fixtures/repos/orders-service/base",
       "case": "cases/public-signature-change"
+    },
+    "5aac7a60b0754d09bb5340e0c44ee9705f7567ae": {
+      "base": "fixtures/repos/orders-service/base",
+      "case": "cases/record-compact-constructor-added"
     },
     "5c8939bbcdf3054408e20406012e6f6cc833fc57": {
       "base": "fixtures/repos/orders-service/base",

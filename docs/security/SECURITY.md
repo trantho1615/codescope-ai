@@ -32,4 +32,4 @@ Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công 
 - Self-hosted runner có quyền Docker trên host: chỉ dùng cho repo riêng, không cho PR từ fork.
 - Thứ tự webhook không được đối chiếu với GitHub API (ADR 0005).
 - Backup DB nằm cùng host.
-- Runner chạy test (ADR 0009): socket-proxy không lọc nội dung lệnh tạo container, nên nếu `test-runner` bị chiếm thì vẫn tạo được container privileged. Ranh giới cô lập là container `runc` trong VM WSL2, không phải gVisor/VM riêng. Chỉ đưa repo mình sở hữu vào allowlist.
+- Runner chạy test (ADR 0009): socket-proxy không lọc nội dung lệnh tạo container, nên nếu `test-runner` bị chiếm thì vẫn tạo được container privileged. Ranh giới cô lập là container `runc` trong VM WSL2, không phải gVisor/VM riêng. Chỉ đưa repo mình sở hữu vào allowlist, và không nhận PR từ fork của người lạ: test trong PR từ fork cũng được chạy.

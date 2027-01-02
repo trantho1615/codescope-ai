@@ -34,7 +34,8 @@ def test_pass_fail_error_mapped():
     result = parse_reports(reports, [A, B, C])
     assert result[A] == Outcome("PASS", 10, "")
     assert result[B].status == "FAIL" and "expected 3" in result[B].reason
-    assert result[C].status == "ERROR"
+    # JUnit reports an exception as <error>. The test ran and did not pass, so it is compared with the base.
+    assert result[C].status == "FAIL" and "NPE" in result[C].reason
 
 
 def test_skipped_by_framework():
