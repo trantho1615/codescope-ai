@@ -22,4 +22,4 @@ Trạng thái: Đã chấp nhận — 08/12/2026
 
 `github-public` đã chạy với PR #55 và #57 thật của chính repo này (02/01/2027).
 
-Luồng `github` đã có unit test với GitHub giả lập (JDK HttpServer) và test giải nén tarball độc hại, nhưng **chưa chạy với một GitHub App thật** trong lần bàn giao này.
+Luồng `github` đã có unit test với GitHub giả lập (JDK HttpServer) và test giải nén tarball độc hại, và đã chạy tay với GitHub App thật trên local (PR #59, 02/01/2027); webhook do script gửi, chưa nhận trực tiếp từ GitHub.

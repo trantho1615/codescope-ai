@@ -15,7 +15,7 @@ from app.llm.base import LlmProvider
 from app.risk import rules
 from app.risk.scoring import ScoreInputs, score
 
-ANALYSIS_VERSION = "codescope-analysis-0.5.0"
+ANALYSIS_VERSION = "codescope-analysis-0.5.1"
 __all__ = ["ANALYSIS_VERSION", "SKIP_REASON", "analyze_artifacts", "analyze_snapshots", "failed_result"]
 
 

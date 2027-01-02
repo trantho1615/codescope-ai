@@ -5,7 +5,7 @@
 ## Kết luận ngắn
 
 - **Số sạch gần nhất** là lần chạy đầu tiên trên `holdout-2`, khi nhãn đã chốt và analyzer chưa từng thấy fixture: impact recall **0.81**, endpoint recall **0.62**, test recall **0.76**, impact precision 0.94. Mục tiêu impact recall ≥ 0.85 và test recall ≥ 0.80 **chưa đạt** ở lần đo này.
-- Các lỗi do lần chạy đó chỉ ra đã được sửa (ADR 0010). Bản hiện tại đúng cả 100 case, nhưng trên dữ liệu **đã thấy**. Con số 1.00 chỉ có nghĩa là bộ hồi quy xanh, **không phải** ước lượng độ chính xác.
+- Các lỗi do lần chạy đó chỉ ra đã được sửa (ADR 0010). Bản hiện tại đúng cả 101 case, nhưng trên dữ liệu **đã thấy**. Con số 1.00 chỉ có nghĩa là bộ hồi quy xanh, **không phải** ước lượng độ chính xác.
 
 ## Bộ dữ liệu
 
@@ -44,7 +44,7 @@ Trên `holdout` cũ, riêng việc miễn phí dispatch đã nâng impact recall
 3. **Constructor gọi trong field initializer của class test** không nối tới test nào.
 4. **Dương tính giả khi chỉ một hằng số đổi.** Đổi `Money.ZERO` kéo theo mọi nơi tạo `Money` (11 symbol và 3 test thừa).
 
-Trạng thái và rule bắt buộc đúng ở 100/100 case. Việc này chạy trong CI và chặn merge nếu lệch.
+Trạng thái và rule bắt buộc đúng ở 101/101 case. Case `new-interface-added` (thêm 02/01/2027, viết sau khi thấy lỗi trên PR #59) còn kiểm tra rule **không được** báo, qua trường `absentFindings`; các case khác chưa chấm cảnh báo thừa. Việc này chạy trong CI và chặn merge nếu lệch.
 
 ## Thay đổi do benchmark phát hiện trước đó (tập `dev`, ghi trong ADR 0003/0004)
 
@@ -83,7 +83,7 @@ Nếu không bỏ qua `benchmark/`, PR #57 báo 132 thay đổi (116 là fixture
 
 ## Độ trễ
 
-- **Fixture nhỏ** (index head + analyze, JVM khởi động mới): p50 2.3 s / p95 3.2 s cho 100 case, đo khi máy đang chạy ba stack Docker và gần hết RAM. Lần đo 31/12 lúc máy rảnh hơn là 1.1 s / 1.2 s.
+- **Fixture nhỏ** (index head + analyze, JVM khởi động mới): p50 1.6 s / p95 2.4 s cho 101 case (`--jobs 4`, 02/01/2027). Lần đo 31/12 lúc máy rảnh hơn là 1.1 s / 1.2 s.
 - **Repo cỡ giới hạn của đặc tả §9.3** (`benchmark/measure_scale.py`: 52.560 dòng, 600 file, đổi 10 file; index cả base và head như worker): trung vị 71.4 s, lâu nhất 72.1 s trong 3 lần chạy. Mục tiêu p95 ≤ 120 s: cả 3 lần đều đạt, nhưng 3 lần là quá ít để gọi là p95. Mã nguồn là code thật của dự án nhân bản dưới package khác nhau, nên thời gian parse và phân giải thực tế, còn hình dạng đồ thị thì không.
 
 ## Tái lập

@@ -11,7 +11,7 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | 3. Đồ thị/tác động | fixture có đáp án, xử lý chu trình/overload | ✅ | `test_graph.py`, case `recursive-tiering`, `overload-specific-change` |
 | 4. Rủi ro + AI | luồng PR → báo cáo hoàn chỉnh | ✅ (LLM tùy chọn; đã chạy với model local, chưa gọi API trả phí) | smoke E2E 29 check, ADR 0004/0007 |
 | 5. Test | không chạy test khi thiếu allowlist/cờ; lưu trạng thái | ✅ (01/01/2027) runner cô lập: tắt mặc định, chỉ repo trong allowlist, sandbox không mạng; so với base để tạo `TEST_REGRESSION`; test chưa chạy vẫn `SKIPPED` | ADR 0009, `test_sandbox*.py`, `test_execution.py`, `AnalysisLifecycleIT`, smoke có runner 27 check |
-| 6. Trải nghiệm | dashboard, GitHub Checks, phản hồi | ✅ UI + feedback; ⚠️ Checks chỉ kiểm với GitHub giả lập | `App.test.tsx`, `CheckRunPublisherTest`, `GitHubAppClientTest` |
+| 6. Trải nghiệm | dashboard, GitHub Checks, phản hồi | ✅ UI + feedback; Check Run thật trên PR #59 (local, 02/01/2027) | `App.test.tsx`, `CheckRunPublisherTest`, `GitHubAppClientTest` |
 | 7. Gia cố | so sánh phương án cơ sở, telemetry, test phục hồi/bảo mật | ✅ A vs B, C đo với model local; metrics + alert; broker outage; IDOR; tarball độc hại | `benchmark-report.md`, `alerts.yml` |
 | 8. Portfolio | CI/CD, triển khai, tài liệu | ✅ CI/CD viết xong, CD diễn tập cục bộ; ⚠️ **chưa chạy trên GitHub** (chưa có remote) | `CI-CD.md`, log diễn tập |
 
@@ -75,6 +75,10 @@ Cập nhật 02/01/2027 (tiếp): distributed tracing (ADR 0011).
 - **Đã chạy:** backend 19 unit + 20 integration; pytest 148 pass, 3 skip (test Docker), coverage 92%; benchmark 100 case; ruff, actionlint sạch. Trên project compose tạm dùng `compose.deploy.yaml`: smoke 26/26 (runner tắt), 4/4 target Prometheus `up`, truy vấn của bảng trace trên dashboard trả đủ dữ liệu, tắt Tempo thì backend và worker vẫn xử lý event.
 - **Kiểm tra nội dung trace:** không có secret cấu hình, message hay stack trace của exception trong mọi span đã thu.
 - **Chưa chạy:** trace của bước gọi LLM, bước chạy test trong sandbox và bước tạo Check Run trên stack thật; `deploy.sh` với Tempo trên GitHub.
+
+Cập nhật 02/01/2027 (tiếp): GitHub App thật và một cảnh báo sai.
+- **GitHub App thật, chạy trên máy local:** `scripts/analyze_pr.py 59` lấy source bằng installation token và tạo Check Run `neutral` với 7 chú thích trên PR #59, hết khoảng 9 giây, gửi thành công ngay lần đầu. App chỉ có quyền ghi Checks, còn lại chỉ đọc. Webhook do script gửi, chưa nhận trực tiếp từ GitHub. Chưa bật ở development/production.
+- **Cảnh báo sai tìm được nhờ PR thật:** `INTERFACE_METHOD_ADDED` báo cả method của interface vừa tạo và method `private`. Đã sửa (analysis 0.5.1). Benchmark trước đó chỉ kiểm tra rule bắt buộc có mặt nên không bắt được, nay có thêm `absentFindings`.
 
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 

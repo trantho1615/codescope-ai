@@ -1,5 +1,5 @@
 {
-  "analysisVersion": "codescope-analysis-0.5.0",
+  "analysisVersion": "codescope-analysis-0.5.1",
   "changes": [
     {
       "changeType": "MODIFY",

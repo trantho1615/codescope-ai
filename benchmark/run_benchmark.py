@@ -181,6 +181,7 @@ def main() -> int:
             rules = sorted({f["ruleId"] for f in result["findings"] if f["ruleId"]})
             status_ok = result["status"] == expected["status"]
             findings_ok = set(expected["findings"]) <= set(rules)
+            findings_ok &= not set(expected.get("absentFindings", [])) & set(rules)
             cases.append(
                 {
                     "id": case["id"],
@@ -188,7 +189,7 @@ def main() -> int:
                     "fixture": case["base"].split("/")[1],
                     "status": result["status"],
                     "statusOk": status_ok,
-                    "expectedFindingsPresent": findings_ok,
+                    "findingsOk": findings_ok,
                     "rules": rules,
                     "risk": result["risk"]["score"],
                     "level": result["risk"]["level"],
@@ -235,13 +236,13 @@ def main() -> int:
     for c in cases:
         misses = {m: c["B"][m]["missed"] or None for m in METRICS}
         extras = {m: c["B"][m]["extra"] or None for m in METRICS}
-        flag = "" if c["statusOk"] and c["expectedFindingsPresent"] else "  <-- status/finding mismatch"
+        flag = "" if c["statusOk"] and c["findingsOk"] else "  <-- status/finding mismatch"
         print(f"- [{c['split']}] {c['id']}: {c['status']} risk={c['risk']} {c['level']}{flag}")
         for m in METRICS:
             if misses[m] or extras[m]:
                 print(f"    {m}: missed={misses[m]} extra={extras[m]}")
     print(f"latency p50={report['latencyMs']['p50']}ms p95={report['latencyMs']['p95']}ms")
-    ok = all(c["statusOk"] and c["expectedFindingsPresent"] for c in cases)
+    ok = all(c["statusOk"] and c["findingsOk"] for c in cases)
     return 0 if ok else 1
 
 

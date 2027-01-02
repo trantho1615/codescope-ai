@@ -65,7 +65,7 @@ saw the fixture:
 | Related tests | 0.58 / 0.24 | 0.94 / 0.76 |
 
 That run missed the 0.85 impact-recall target and exposed four defects. They are fixed, and the shipped version
-gets all 100 cases right, but on data it has now seen: read that as a green regression suite, not as accuracy.
+gets all 101 cases right, but on data it has now seen: read that as a green regression suite, not as accuracy.
 Reproduce with `python benchmark/run_benchmark.py`; details in the
 [benchmark report](docs/evaluation/benchmark-report.md).
 
