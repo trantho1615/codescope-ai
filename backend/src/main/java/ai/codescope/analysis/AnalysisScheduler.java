@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -23,13 +24,16 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class AnalysisScheduler {
     public static final String CONFIG = "static-v2;calls=5;scoring=heuristic-v2";
-    public static final String CONFIG_HASH = sha256(CONFIG);
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final MeterRegistry meters;
+    private final String configHash;
 
-    public AnalysisScheduler(JdbcTemplate db, ObjectMapper json, MeterRegistry meters) {
+    /** {@code configTag} names the operator settings that change a result, so changing one re-analyses a PR. */
+    public AnalysisScheduler(JdbcTemplate db, ObjectMapper json, MeterRegistry meters,
+                             @Value("${codescope.analysis-config-tag:}") String configTag) {
         this.db = db; this.json = json; this.meters = meters;
+        this.configHash = configHash(configTag);
     }
 
     public record Target(UUID pullRequestId, UUID repositoryId, long installationId, long githubRepositoryId,
@@ -46,12 +50,12 @@ public class AnalysisScheduler {
                     execution_mode, scoring_version)
                 VALUES (?, ?, ?, ?, ?, 'QUEUED', 'STATIC', 'heuristic-v2')
                 ON CONFLICT (pull_request_id, base_sha, head_sha, analyzer_config_hash) DO NOTHING
-                """, run, target.pullRequestId(), target.baseSha(), target.headSha(), CONFIG_HASH);
+                """, run, target.pullRequestId(), target.baseSha(), target.headSha(), configHash);
         if (created == 0) {
             UUID existing = db.queryForObject("""
                     SELECT id FROM analysis_runs WHERE pull_request_id=? AND base_sha=? AND head_sha=?
                     AND analyzer_config_hash=?""", UUID.class,
-                    target.pullRequestId(), target.baseSha(), target.headSha(), CONFIG_HASH);
+                    target.pullRequestId(), target.baseSha(), target.headSha(), configHash);
             return new Scheduled("EXISTING_RUN", existing);
         }
         transition(run, null, "QUEUED", actor, "SCHEDULED");
@@ -106,7 +110,7 @@ public class AnalysisScheduler {
         payload.put("prNumber", target.prNumber());
         payload.put("baseSha", target.baseSha());
         payload.put("headSha", target.headSha());
-        payload.put("analyzerConfigHash", CONFIG_HASH);
+        payload.put("analyzerConfigHash", configHash);
         payload.put("attempt", attempt);
         db.update("""
                 INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload)
@@ -120,6 +124,10 @@ public class AnalysisScheduler {
                 INSERT INTO run_transitions(id, analysis_run_id, from_status, to_status, actor, reason)
                 VALUES (?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), run, from, to, actor, reason);
         meters.counter("codescope.runs.transitions", "to", to).increment();
+    }
+
+    static String configHash(String configTag) {
+        return sha256(configTag.isBlank() ? CONFIG : CONFIG + ";" + configTag);
     }
 
     static String sha256(String value) {

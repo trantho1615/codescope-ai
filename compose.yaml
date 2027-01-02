@@ -70,6 +70,8 @@ services:
       WORKER_TOKEN: ${WORKER_TOKEN:?Set WORKER_TOKEN}
       ALLOWED_GITHUB_PAIRS: ${ALLOWED_GITHUB_PAIRS:?Set ALLOWED_GITHUB_PAIRS}
       SOURCE_MODE: ${SOURCE_MODE:-fixture}
+      # Worker settings that change a result: part of the run identity, so switching one re-analyses a PR.
+      ANALYSIS_CONFIG_TAG: "llm=${LLM_ENABLED:-false}/${LLM_PROVIDER:-disabled}/${LLM_CLOUD_MODEL:-}/${LLM_LOCAL_MODEL:-};runner=${RUNNER_ENABLED:-false};exclude=${ANALYSIS_EXCLUDED_PATHS:-}"
       CHECKS_ENABLED: ${CHECKS_ENABLED:-false}
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
@@ -112,11 +114,18 @@ services:
       FIXTURE_MANIFEST: /app/benchmark/manifest.json
       LLM_ENABLED: ${LLM_ENABLED:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-disabled}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_INPUT_USD_PER_MTOK: ${LLM_INPUT_USD_PER_MTOK:-}
-      LLM_OUTPUT_USD_PER_MTOK: ${LLM_OUTPUT_USD_PER_MTOK:-}
+      LLM_CLOUD_MODEL: ${LLM_CLOUD_MODEL:-}
+      LLM_CLOUD_API_KEY: ${LLM_CLOUD_API_KEY:-}
+      LLM_CLOUD_BASE_URL: ${LLM_CLOUD_BASE_URL:-}
+      LLM_CLOUD_TIMEOUT_SECONDS: ${LLM_CLOUD_TIMEOUT_SECONDS:-}
+      LLM_CLOUD_INPUT_USD_PER_MTOK: ${LLM_CLOUD_INPUT_USD_PER_MTOK:-}
+      LLM_CLOUD_OUTPUT_USD_PER_MTOK: ${LLM_CLOUD_OUTPUT_USD_PER_MTOK:-}
+      LLM_LOCAL_MODEL: ${LLM_LOCAL_MODEL:-}
+      LLM_LOCAL_API_KEY: ${LLM_LOCAL_API_KEY:-}
+      LLM_LOCAL_BASE_URL: ${LLM_LOCAL_BASE_URL:-}
+      LLM_LOCAL_TIMEOUT_SECONDS: ${LLM_LOCAL_TIMEOUT_SECONDS:-}
+      LLM_LOCAL_MAX_CONTEXT_CHARS: ${LLM_LOCAL_MAX_CONTEXT_CHARS:-}
+      ANALYSIS_EXCLUDED_PATHS: ${ANALYSIS_EXCLUDED_PATHS:-}
       INDEXER_TIMEOUT_SECONDS: ${INDEXER_TIMEOUT_SECONDS:-120}
       RUNNER_ENABLED: ${RUNNER_ENABLED:-false}
       RUNNER_URL: http://test-runner:8090
@@ -124,6 +133,7 @@ services:
       RUNNER_REPOSITORY_ALLOWLIST: ${RUNNER_REPOSITORY_ALLOWLIST:-}
       RUNNER_MAX_TESTS: ${RUNNER_MAX_TESTS:-20}
     networks: [default, runner-net]
+    extra_hosts: ["host.docker.internal:host-gateway"] # local model server on a Linux host
     tmpfs: ["/tmp:size=1g"]
     mem_limit: 1536m
     healthcheck:

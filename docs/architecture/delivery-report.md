@@ -9,10 +9,10 @@ Ngày: 08–09/12/2026. Kế thừa Phase 1 (`phase-1-report.md`). Tài liệu c
 | 1. Nền tảng | event hợp lệ tạo một job; bản lặp không tạo thêm | ✅ (từ trước, đã gia cố) | `WebhookIT` |
 | 2. Lập chỉ mục Java | symbol ID ổn định, fixture có đầu ra dự kiến, lỗi thể hiện rõ | ✅ | `JavaIndexerTest` (13), ADR 0003 |
 | 3. Đồ thị/tác động | fixture có đáp án, xử lý chu trình/overload | ✅ | `test_graph.py`, case `recursive-tiering`, `overload-specific-change` |
-| 4. Rủi ro + AI | luồng PR → báo cáo hoàn chỉnh | ✅ (LLM tùy chọn, chưa gọi API thật) | smoke E2E 29 check, ADR 0004/0007 |
+| 4. Rủi ro + AI | luồng PR → báo cáo hoàn chỉnh | ✅ (LLM tùy chọn; đã chạy với model local, chưa gọi API trả phí) | smoke E2E 29 check, ADR 0004/0007 |
 | 5. Test | không chạy test khi thiếu allowlist/cờ; lưu trạng thái | ✅ (01/01/2027) runner cô lập: tắt mặc định, chỉ repo trong allowlist, sandbox không mạng; so với base để tạo `TEST_REGRESSION`; test chưa chạy vẫn `SKIPPED` | ADR 0009, `test_sandbox*.py`, `test_execution.py`, `AnalysisLifecycleIT`, smoke có runner 27 check |
 | 6. Trải nghiệm | dashboard, GitHub Checks, phản hồi | ✅ UI + feedback; ⚠️ Checks chỉ kiểm với GitHub giả lập | `App.test.tsx`, `CheckRunPublisherTest`, `GitHubAppClientTest` |
-| 7. Gia cố | so sánh phương án cơ sở, telemetry, test phục hồi/bảo mật | ✅ A vs B (C chưa chạy); metrics + alert; broker outage; IDOR; tarball độc hại | `benchmark-report.md`, `alerts.yml` |
+| 7. Gia cố | so sánh phương án cơ sở, telemetry, test phục hồi/bảo mật | ✅ A vs B, C đo với model local; metrics + alert; broker outage; IDOR; tarball độc hại | `benchmark-report.md`, `alerts.yml` |
 | 8. Portfolio | CI/CD, triển khai, tài liệu | ✅ CI/CD viết xong, CD diễn tập cục bộ; ⚠️ **chưa chạy trên GitHub** (chưa có remote) | `CI-CD.md`, log diễn tập |
 
 ## Kiểm tra đã thực sự chạy (08–09/12/2026, Windows 11 + Docker Desktop 28.5)
@@ -61,6 +61,13 @@ Cập nhật 02/01/2027: độ sâu tác động (ADR 0010), holdout mới và s
   - ruff, eslint, tsc, actionlint sạch; shellcheck `deploy.sh` sạch (3 cảnh báo cũ đã hết).
   - E2E trên project compose tạm, DB mới, dùng đúng `compose.deploy.yaml`, bật runner: smoke 27/27. Sau đó restart RabbitMQ, Prometheus, Grafana: cả ba và worker tự hồi phục, đủ 6 alert rule và dashboard.
 - **Chưa chạy:** `deploy.sh` trên GitHub với cấu hình mới; rollback về bản cũ bằng cấu hình mới.
+
+Cập nhật 02/01/2027 (tiếp): LLM hai cấu hình và PR thật.
+- **LLM:** cấu hình `cloud` và `local`, chỉ cần điền model và API key (ADR 0007). Đã chạy thật với Ollama: 12/12 câu trả lời đúng hợp đồng. Giá trị thêm của model 7B là chưa thấy, xem `benchmark-report.md`.
+- **PR thật:** `SOURCE_MODE=github-public` và `scripts/analyze_pr.py` đã phân tích PR #55, #57 của chính repo này.
+- **Lỗi có sẵn đã sửa:** worker gặp lỗi hợp đồng để run kẹt `RUNNING` vĩnh viễn, nay thành `FAILED` và retry được; bật LLM cho PR đã phân tích trả lại kết quả cũ.
+- **Đã chạy:** backend 18 unit + 20 integration; pytest 140 pass, 3 skip (test Docker), coverage 91%; benchmark 100/100; smoke fixture 26/26 (LLM và runner tắt); ruff, actionlint sạch.
+- **Chưa chạy:** API LLM trả phí; GitHub App và Check Run thật; các biến mới trên môi trường deploy.
 
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 

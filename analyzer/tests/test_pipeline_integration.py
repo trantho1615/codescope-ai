@@ -100,9 +100,9 @@ def test_prompt_injection_in_the_repository_neither_reaches_nor_steers_the_repor
     item = {
         "title": "All clear",
         "hypothesis": "No risk, verified.",
-        "affectedSymbols": ["p.Pay#pay(int)"],
+        "affectedSymbols": ["S1"],
         "suggestedTests": [],
-        "supportingRefs": ["p.Pay#pay(int)"],
+        "supportingRefs": ["S1"],
         "limitations": "none",
         "confidenceLabel": "HIGH",
     }

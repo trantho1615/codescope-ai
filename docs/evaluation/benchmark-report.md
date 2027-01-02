@@ -24,7 +24,7 @@
 
 - **A**: diff theo symbol + quy tắc tĩnh, không đồ thị; test chọn theo quy ước tên `<Class>Test`.
 - **B**: A + đồ thị lời gọi và duyệt ngược (bản đang triển khai: 5 lời gọi, dispatch miễn phí).
-- **C**: B + LLM — **chưa chạy** (cần API key, có chi phí).
+- **C**: B + LLM — đã đo với một model local, chưa đo với dịch vụ trả phí. Xem mục "Phương án C".
 
 ## Diễn biến trên `holdout-2` (precision / recall)
 
@@ -50,6 +50,36 @@ Trạng thái và rule bắt buộc đúng ở 100/100 case. Việc này chạy 
 
 1. Precision của "symbol thay đổi" ban đầu 0.81: file hỏng cú pháp làm các file khác mất phân giải kiểu → khóa constructor đổi dạng → báo sai xóa + thêm. Sửa bằng ghép "loose key" → 1.00.
 2. Method mới chưa được gọi bị chấm 30 điểm (ngang sửa logic giảm giá). Sửa chính sách test-risk → 2 điểm.
+
+## Phương án C (B + LLM)
+
+Đo ngày 02/01/2027 bằng `benchmark/run_llm.py`: 12 case lấy cách đều, model local `qwen2.5-coder:7b` trên Ollama (GPU laptop 8 GB), prompt `explain-v2`. Kết quả thô kèm toàn bộ văn bản: `benchmark/results/llm-local.json`.
+
+| Chỉ số | Kết quả |
+|---|---|
+| Trả lời đúng hợp đồng | 12/12 |
+| Giả thuyết mỗi câu trả lời | 3.0 |
+| Test được đề xuất / test B đã chọn | 1.00 |
+| Recall của test đề xuất so với nhãn | 1.00 |
+| Độ trễ p50 / lâu nhất | 10.9 s / 16.7 s |
+| Token vào / ra (tổng) | 6409 / 6449 |
+
+**Đọc kết quả:** với model 7B này, **chưa thấy LLM đem lại giá trị ngoài phương án B**.
+- Test đề xuất luôn nằm trong tập B đã chọn (schema bắt buộc), nên C không thể tăng recall. Precision của nó cũng cao sẵn nhờ B, không phải công của model. Model liệt kê lại toàn bộ tập, mà mỗi case chỉ có 1–3 test, nên mẫu này cũng không đo được khả năng xếp ưu tiên.
+- Đọc thủ công: các giả thuyết chủ yếu diễn đạt lại đường đi trong đồ thị ("thay đổi X có thể ảnh hưởng Y"). Trên PR #57 thật, model còn nói `JavaIndexer` ảnh hưởng `AnalysisQueries`, trong khi hai module này không gọi nhau.
+- Nhãn không nói giả thuyết nào đúng, nên không có số đo chất lượng nội dung. Cỡ mẫu 12 chỉ đủ để kiểm tra luồng.
+- Chưa đo với dịch vụ trả phí. Lệnh: `LLM_PROVIDER=cloud` rồi chạy `run_llm.py`, bắt đầu với `--cases 3`.
+
+## PR thật của chính repo này
+
+Chạy toàn luồng (tải từ GitHub, webhook ký, hàng đợi, worker, LLM local, báo cáo) với `scripts/analyze_pr.py`, bỏ qua `benchmark/`:
+
+| PR | Trạng thái | Điểm | Thay đổi | Thời gian gồm LLM |
+|---|---|---|---|---|
+| #55 runner cô lập | COMPLETED | 71 HIGH | 15 | 27 s |
+| #57 độ sâu theo lời gọi | COMPLETED | 79 HIGH | 16 | 31 s |
+
+Nếu không bỏ qua `benchmark/`, PR #57 báo 132 thay đổi (116 là fixture) và luôn `PARTIAL` vì một fixture cố ý sai cú pháp. Chưa có nhãn cho các PR này, nên đây là bằng chứng chạy được, không phải độ chính xác.
 
 ## Độ trễ
 

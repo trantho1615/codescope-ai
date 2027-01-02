@@ -1,9 +1,9 @@
 """Source snapshot providers.
 
 * FixtureSourceProvider: owned fixture repositories mapped by commit SHA (local demo, CI, benchmark).
-* GitHubTarballProvider: downloads the immutable commit tarball with a short-lived token minted by the
-  backend, enforcing size limits and extracting only regular .java files and pom.xml (no links, no
-  absolute paths, no traversal). Nothing is built or executed.
+* GitHubTarballProvider: downloads the immutable commit tarball, with a short-lived token minted by the
+  backend or anonymously for an allowlisted public repository. Enforces size limits and extracts only
+  regular .java files and pom.xml (no links, no absolute paths, no traversal). Nothing is built or executed.
 """
 
 import hashlib
@@ -92,11 +92,12 @@ class GitHubTarballProvider:
         self,
         client: httpx.Client,
         full_name: str,
-        token: str,
+        token: str | None,
         *,
         api_url: str = "https://api.github.com",
         max_archive_bytes: int = 100_000_000,
         max_extracted_bytes: int = 200_000_000,
+        excluded_paths: tuple[str, ...] = (),
     ):
         self.client = client
         self.full_name = full_name
@@ -104,14 +105,16 @@ class GitHubTarballProvider:
         self.api_url = api_url.rstrip("/")
         self.max_archive_bytes = max_archive_bytes
         self.max_extracted_bytes = max_extracted_bytes
+        self.excluded_paths = excluded_paths
 
     def materialize(self, sha: str, destination: Path) -> Path:
         url = f"{self.api_url}/repos/{self.full_name}/tarball/{sha}"
         headers = {
-            "Authorization": f"Bearer {self.token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
+        if self.token:  # absent for public repositories (SOURCE_MODE=github-public)
+            headers["Authorization"] = f"Bearer {self.token}"
         buffer = io.BytesIO()
         try:
             with self.client.stream(
@@ -128,11 +131,13 @@ class GitHubTarballProvider:
         except httpx.TransportError as error:
             raise SourceError("SOURCE_UNAVAILABLE") from error
         buffer.seek(0)
-        extract_safely(buffer, destination, self.max_extracted_bytes)
+        extract_safely(buffer, destination, self.max_extracted_bytes, self.excluded_paths)
         return destination
 
 
-def extract_safely(archive: io.BytesIO, destination: Path, max_bytes: int) -> int:
+def extract_safely(
+    archive: io.BytesIO, destination: Path, max_bytes: int, excluded_paths: tuple[str, ...] = ()
+) -> int:
     """Extract only regular, allow-listed files; strip GitHub's top-level folder. Returns file count."""
     destination.mkdir(parents=True, exist_ok=True)
     total = 0
@@ -146,6 +151,8 @@ def extract_safely(archive: io.BytesIO, destination: Path, max_bytes: int) -> in
                 if not parts or any(p in ("..", "") or p.startswith("/") for p in parts):
                     continue
                 if any(p in EXCLUDED_PARTS for p in parts[:-1]):
+                    continue
+                if any("/".join(parts).startswith(f"{excluded}/") for excluded in excluded_paths):
                     continue
                 name = parts[-1]
                 if not (name.endswith(ALLOWED_SUFFIXES) or name in ALLOWED_NAMES):

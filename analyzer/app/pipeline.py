@@ -183,13 +183,17 @@ def analyze_artifacts(
     llm_invocations = []
     if provider is not None and production:
         paths = [impact.path_to(k) for k in sorted(impact.impacted)]
-        context = llm.build_context(production, paths, findings, sorted(selected))
+        context, shortened = llm.build_context(
+            production, paths, findings, sorted(selected), getattr(provider, "max_context_chars", 60_000)
+        )
+        if shortened:
+            warnings.append("LLM_CONTEXT_SHORTENED")
         llm_findings, call = llm.explain(provider, context)
         findings += llm_findings
         if call is not None:
             llm_invocations.append(call.invocation())
             if call.status != "SUCCEEDED":
-                warnings.append(f"LLM_{call.status}")
+                warnings.append("_".join(filter(None, ("LLM", call.status, call.error_code))))
 
     changed = {c.key: c.change_type for c in diff.changes}
     nodes, nodes_truncated = _nodes(graph, impact, changed, limits.max_result_nodes)

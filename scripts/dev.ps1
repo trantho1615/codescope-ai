@@ -22,7 +22,7 @@ switch ($Task) {
     'migrate' { Invoke-Checked { docker compose up -d --wait postgres backend } }
     'lint' {
         Invoke-Checked { & $py -m ruff check analyzer benchmark scripts }
-        Invoke-Checked { & $py -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/measure_scale.py benchmark/labeling scripts }
+        Invoke-Checked { & $py -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/run_llm.py benchmark/measure_scale.py benchmark/labeling scripts }
         Push-Location frontend; try { Invoke-Checked { npm run lint }; Invoke-Checked { npm run typecheck } } finally { Pop-Location }
     }
     'test' {

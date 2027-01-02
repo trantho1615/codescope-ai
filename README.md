@@ -34,6 +34,10 @@ python -m venv .venv && .venv/bin/pip install -r analyzer/requirements-dev.txt
 Open `http://127.0.0.1:3000`, paste `DEV_API_TOKEN` from `.env`. Windows: use `.venv\Scripts\python` and
 `.\scripts\dev.ps1 dev-up|test|lint|demo|smoke`. Details: [SETUP](docs/operations/SETUP.md).
 
+To analyse a real pull request of a public repository (read-only, no GitHub App), or to add LLM hypotheses from a
+hosted or a local model (fill in a model name and, for hosted, an API key), see
+[SETUP](docs/operations/SETUP.md): `scripts/analyze_pr.py <number>` and `python -m app.llm.check`.
+
 To execute selected tests as well (owned fixtures only), build the sandbox image and enable the runner profile:
 
 ```bash

@@ -12,7 +12,7 @@ Bổ sung cho `phase-1.md`. Hệ thống **chưa sẵn sàng triển khai công 
 | Kết quả worker | kiểm tra lại | validate cùng JSON Schema ở backend; test đã chạy phải có digest image sandbox (contract + backend + DB CHECK); từ chối finding LLM tự nhận đã xác minh, cạnh đồ thị trỏ ra ngoài run; ghi nguyên tử |
 | Test runner (ADR 0009) | tin cậy một phần, bề mặt nhỏ | tắt mặc định; chỉ repo trong allowlist; không giữ DB/broker/GitHub credentials, không ở mạng `default`; token riêng; gọi Docker qua socket-proxy chỉ mở containers/volumes/images |
 | Code test chạy trong sandbox | không tin cậy | container mới mỗi lần: không mạng, rootfs read-only, `CapDrop=ALL`, `no-new-privileges`, user 10001, 256 PID, 1 GB, 1 CPU, 180 s, không mount host; Maven offline từ repository read-only trong image; báo cáo parse bằng `defusedxml`, có giới hạn kích thước; log lọc ký tự điều khiển, ≤ 4000 ký tự |
-| LLM | không tin cậy | mặc định tắt; chỉ gửi khóa/chữ ký/đường đi, che secret; đầu ra sai schema hoặc trích tham chiếu không tồn tại bị loại toàn bộ; luôn là HYPOTHESIS |
+| LLM | không tin cậy | mặc định tắt; chỉ gửi khóa/chữ ký/đường đi, che secret; schema chỉ cho trích ID đã gửi, sai là loại toàn bộ; key trả phí chỉ gửi tới URL HTTPS của cấu hình `cloud`; luôn là HYPOTHESIS |
 | Người dùng API | dev token | bearer token riêng với worker token; mọi truy vấn lọc theo allowlist **trong SQL** → ID đoán được vẫn trả 404 (đã test IDOR) |
 
 ## Container và triển khai

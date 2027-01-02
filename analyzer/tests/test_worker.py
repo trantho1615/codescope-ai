@@ -56,6 +56,26 @@ def test_rejects_invalid_or_unsupported_versions(field, value):
         validate_event(json.dumps(event(**{field: value})).encode())
 
 
+def test_start_contract_needs_a_token_only_for_private_access():
+    run, name = str(uuid4()), "acme/shop"
+    sources = [
+        ({"kind": "github-public", "fullName": name}, True),
+        ({"kind": "github", "fullName": name, "token": "t" * 20}, True),
+        ({"kind": "github", "fullName": name}, False),
+        ({"kind": "github-public", "fullName": name, "token": "t" * 20}, False),
+    ]
+    for source, valid in sources:
+        body = {**START, "runId": run, "source": source}
+        transport = httpx.MockTransport(lambda r, body=body: httpx.Response(200, json=body))
+        with httpx.Client(transport=transport) as client:
+            backend = Backend(client, "http://backend.test", "w" * 24)
+            if valid:
+                assert backend.start(event(runId=run))["source"] == source
+            else:
+                with pytest.raises(ValidationError):
+                    backend.start(event(runId=run))
+
+
 def test_rejects_oversized_event():
     with pytest.raises(ValueError):
         validate_event(b" " * 16_385)
@@ -111,6 +131,22 @@ def test_transport_failure_is_bounded():
 def test_invalid_start_response_is_dead_lettered():
     backend = backend_for(lambda r: httpx.Response(200, json={"status": "RUNNING"}))
     assert process(json.dumps(event()).encode(), backend, Mock()) == "dead-letter"
+
+
+@pytest.mark.parametrize("bad_step", ["start", "result"])
+def test_contract_error_marks_the_run_failed_instead_of_leaving_it_running(bad_step):
+    payload, submitted = event(), []
+
+    def handler(request):
+        if request.url.path.endswith("/start"):
+            body = {**START, "runId": payload["runId"]}
+            return httpx.Response(200, json=body if bad_step == "result" else {"status": "RUNNING"})
+        submitted.append(json.loads(request.content))
+        return httpx.Response(400 if bad_step == "result" and len(submitted) == 1 else 204)
+
+    analyze = Mock(return_value=failed_result(payload["eventId"], "X"))
+    assert process(json.dumps(payload).encode(), backend_for(handler), analyze) == "dead-letter"
+    assert submitted[-1]["status"] == "FAILED" and submitted[-1]["errorCode"] == "WORKER_CONTRACT_ERROR"
 
 
 def test_poison_message_never_touches_network():

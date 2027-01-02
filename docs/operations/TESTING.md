@@ -6,8 +6,8 @@
 |---|---|---:|---|
 | Unit Java | `java-indexer` (key ổn định, overload, nested, endpoint, override, record, hash bỏ qua format, truy cập field + hash từng field, shape hash, method reference, parse lỗi, giới hạn, tất định, CLI) | 15 | `mvn -B verify` |
 | Unit Java | backend (HMAC, payload, allowlist, JWT GitHub App, Check Run kể cả số test đã chạy, contract validator đọc mẫu do Python sinh) | 18 | `mvn -B verify` |
-| Integration Java | PostgreSQL + RabbitMQ thật: khử trùng lặp đồng thời, supersede, rollback nguyên tử, broker sập rồi phục hồi, vòng đời start/result, event cũ, kết quả sai bị từ chối nguyên tử, test đã chạy lưu kèm baseline + digest, retry, IDOR, phân trang, feedback | 18 | `mvn -B verify -Pintegration` |
-| Unit + integration Python | diff, đồ thị/BFS, rule, điểm v2, LLM (HTTP giả lập), giải nén tarball độc hại, worker (ack/DLQ/retry), indexer jar thật trên fixture, event do Java publish; runner: parse surefire (XML độc hại/quá cỡ, tham số hoá, nested), cấu hình sandbox từng cờ, timeout, dọn dẹp, API token/413/422/429, client, so với base; prompt injection trong repo không lọt vào prompt và không đổi được báo cáo | 130 | `pytest` (coverage 91%, ngưỡng 80%) |
+| Integration Java | PostgreSQL + RabbitMQ thật: khử trùng lặp đồng thời, supersede, rollback nguyên tử, broker sập rồi phục hồi, vòng đời start/result, event cũ, kết quả sai bị từ chối nguyên tử, test đã chạy lưu kèm baseline + digest, retry, IDOR, phân trang, feedback, nguồn `github-public` đúng hợp đồng | 20 | `mvn -B verify -Pintegration` |
+| Unit + integration Python | diff, đồ thị/BFS, rule, điểm v2, LLM (HTTP giả lập), giải nén tarball độc hại, worker (ack/DLQ/retry), indexer jar thật trên fixture, event do Java publish; runner: parse surefire (XML độc hại/quá cỡ, tham số hoá, nested), cấu hình sandbox từng cờ, timeout, dọn dẹp, API token/413/422/429, client, so với base; prompt injection trong repo không lọt vào prompt và không đổi được báo cáo | 140 | `pytest` (coverage 91%, ngưỡng 80%) |
 | Sandbox thật | Docker thật + image `test-sandbox`: fixture PASS, không có mạng (mở socket ra ngoài phải lỗi), timeout bị kill + không sót container/volume | 3 | `RUNNER_DOCKER_TESTS=true pytest -m docker` |
 | Frontend | layout đồ thị, router, báo cáo run + feedback, thang điểm rủi ro và trạng thái run, kết quả test (badge, hồi quy, log thu gọn) | 15 | `npm test` |
 | Benchmark | 100 case có đáp án (14 `dev`, 44 `holdout`, 42 `holdout-2`), 3 fixture, phương án A vs B | 100 case | `python benchmark/run_benchmark.py` |
@@ -30,6 +30,6 @@ Integration test dùng schema `codescope_it` và vhost `codescope-it` riêng, ch
 
 - Test của repository chỉ chạy qua runner cô lập (ADR 0009), chỉ cho repo trong allowlist; mặc định tắt và khi đó mọi kết quả là `SKIPPED`. Benchmark vẫn chạy tĩnh (không thực thi test).
 - Luồng `SOURCE_MODE=github` và Check Run chỉ được kiểm với GitHub giả lập, chưa với GitHub App thật.
-- Phương án C (có LLM) của benchmark chưa chạy (cần API key, tốn chi phí).
+- Phương án C (có LLM) chỉ mới đo với model local; dịch vụ trả phí chưa gọi lần nào (cần API key). CI không gọi LLM.
 - CI đã chạy trên GitHub và deploy development đã thành công trên self-hosted runner (09/12/2026); deploy production và rollback trên GitHub (không phải diễn tập cục bộ) chưa chạy.
 - Giao diện đã được kiểm bằng trình duyệt ngày 09/12/2026 trên môi trường development đã deploy (repo → PR → báo cáo run, không có lỗi console); sau đó thay huy hiệu điểm/khung trạng thái có nền màu bằng chữ thường và thước đo 0–100 có vạch ngưỡng của ADR 0004 (màu chỉ dùng cho partial/failed và HIGH/CRITICAL), và đổi thanh thành phần rủi ro sang màu trung tính. Chưa có test tự động ở mức trình duyệt (E2E UI).
