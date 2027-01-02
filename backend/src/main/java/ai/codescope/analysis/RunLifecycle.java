@@ -140,9 +140,13 @@ public class RunLifecycle {
                     ResultWriter.text(result, "errorCode"), runId);
             scheduler.transition(runId, "RUNNING", outcome, "worker", ResultWriter.text(result, "errorCode"));
             if (checksEnabled) {
+                // A request of an earlier attempt may still be waiting. The publisher reads the run when it sends,
+                // so that one is reused. DO UPDATE, unlike DO NOTHING, waits while it is being sent right now.
                 db.update("""
                         INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload, traceparent)
-                        VALUES (?, 'ANALYSIS_RUN', ?, 'CheckRunRequestedV1', ?::jsonb, ?)""", UUID.randomUUID(), runId,
+                        VALUES (?, 'ANALYSIS_RUN', ?, 'CheckRunRequestedV1', ?::jsonb, ?)
+                        ON CONFLICT (aggregate_id, event_type) WHERE published_at IS NULL
+                        DO UPDATE SET attempts=0, next_attempt_at=now()""", UUID.randomUUID(), runId,
                         json.writeValueAsString(Map.of("schemaVersion", 1, "runId", runId)), traces.current());
             }
             return true;

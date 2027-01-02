@@ -29,7 +29,6 @@ class AnalysisLimits:
     max_depth: int = 5  # calls; dispatch steps are free (ADR 0010)
     max_impacted_nodes: int = 2000
     max_result_nodes: int = 2000
-    max_changed_files: int = 200
     indexer_timeout_s: float = 120.0
     archive_max_bytes: int = 100_000_000
     extracted_max_bytes: int = 200_000_000

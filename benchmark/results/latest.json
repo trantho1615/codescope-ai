@@ -1,8 +1,15 @@
 {
+  "analysisVersion": "codescope-analysis-0.6.0",
+  "commit": "945cdc60dd133a196e04ff5509949bf102c95df3+uncommitted",
+  "statuses": {
+    "COMPLETED": 99,
+    "PARTIAL": 4
+  },
   "dataset": {
-    "cases": 101,
+    "sha256": "6009c38d68ba0d522dc8b57273dda01638d0d22906ae4118bdce88e6e88679e3",
+    "cases": 103,
     "bySplit": {
-      "dev": 15,
+      "dev": 17,
       "holdout": 44,
       "holdout-2": 42
     },
@@ -23,7 +30,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 125,
+        "tp": 129,
         "fp": 0,
         "fn": 0
       },
@@ -37,19 +44,19 @@
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.069,
-        "f1": 0.128,
-        "tp": 7,
+        "recall": 0.087,
+        "f1": 0.159,
+        "tp": 9,
         "fp": 0,
         "fn": 95
       },
       "tests": {
         "precision": 0.69,
-        "recall": 0.32,
-        "f1": 0.437,
+        "recall": 0.315,
+        "f1": 0.432,
         "tp": 40,
         "fp": 18,
-        "fn": 85
+        "fn": 87
       }
     },
     "B": {
@@ -57,7 +64,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 125,
+        "tp": 129,
         "fp": 0,
         "fn": 0
       },
@@ -73,7 +80,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 102,
+        "tp": 104,
         "fp": 0,
         "fn": 0
       },
@@ -81,7 +88,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 125,
+        "tp": 127,
         "fp": 0,
         "fn": 0
       }
@@ -95,7 +102,7 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
-          "tp": 19,
+          "tp": 23,
           "fp": 0,
           "fn": 0
         },
@@ -109,19 +116,19 @@
         },
         "entrypoints": {
           "precision": 1.0,
-          "recall": 0.111,
-          "f1": 0.2,
-          "tp": 1,
+          "recall": 0.273,
+          "f1": 0.429,
+          "tp": 3,
           "fp": 0,
           "fn": 8
         },
         "tests": {
           "precision": 0.778,
-          "recall": 0.5,
-          "f1": 0.609,
+          "recall": 0.438,
+          "f1": 0.56,
           "tp": 7,
           "fp": 2,
-          "fn": 7
+          "fn": 9
         }
       },
       "B": {
@@ -129,7 +136,7 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
-          "tp": 19,
+          "tp": 23,
           "fp": 0,
           "fn": 0
         },
@@ -145,7 +152,7 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
-          "tp": 9,
+          "tp": 11,
           "fp": 0,
           "fn": 0
         },
@@ -153,7 +160,7 @@
           "precision": 1.0,
           "recall": 1.0,
           "f1": 1.0,
-          "tp": 14,
+          "tp": 16,
           "fp": 0,
           "fn": 0
         }
@@ -301,8 +308,8 @@
     }
   },
   "latencyMs": {
-    "p50": 1598,
-    "p95": 2369,
+    "p50": 2964,
+    "p95": 4615,
     "note": "head index + analysis per case, local machine, JVM start included"
   },
   "cases": [
@@ -2607,11 +2614,10 @@
       "statusOk": true,
       "findingsOk": true,
       "rules": [
-        "INTERFACE_METHOD_ADDED",
-        "NO_RELATED_TESTS_DISCOVERED"
+        "INTERFACE_METHOD_ADDED"
       ],
-      "risk": 32,
-      "level": "MEDIUM",
+      "risk": 13,
+      "level": "LOW",
       "B": {
         "changed": {
           "tp": 2,
@@ -3787,6 +3793,80 @@
       }
     },
     {
+      "id": "controller-base-path-changed",
+      "split": "dev",
+      "fixture": "orders-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "findingsOk": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 43,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
       "id": "controller-change",
       "split": "dev",
       "fixture": "orders-service",
@@ -4020,11 +4100,10 @@
       "statusOk": true,
       "findingsOk": true,
       "rules": [
-        "INTERFACE_METHOD_ADDED",
-        "NO_RELATED_TESTS_DISCOVERED"
+        "INTERFACE_METHOD_ADDED"
       ],
-      "risk": 32,
-      "level": "MEDIUM",
+      "risk": 13,
+      "level": "LOW",
       "B": {
         "changed": {
           "tp": 2,
@@ -4477,10 +4556,8 @@
       "status": "COMPLETED",
       "statusOk": true,
       "findingsOk": true,
-      "rules": [
-        "INTERFACE_METHOD_ADDED"
-      ],
-      "risk": 12,
+      "rules": [],
+      "risk": 2,
       "level": "LOW",
       "B": {
         "changed": {
@@ -5014,11 +5091,10 @@
       "statusOk": true,
       "findingsOk": true,
       "rules": [
-        "INTERFACE_METHOD_ADDED",
-        "NO_RELATED_TESTS_DISCOVERED"
+        "INTERFACE_METHOD_ADDED"
       ],
-      "risk": 32,
-      "level": "MEDIUM",
+      "risk": 13,
+      "level": "LOW",
       "B": {
         "changed": {
           "tp": 2,
@@ -5170,7 +5246,7 @@
       "rules": [
         "PUBLIC_API_SIGNATURE_CHANGED"
       ],
-      "risk": 20,
+      "risk": 15,
       "level": "LOW",
       "B": {
         "changed": {
@@ -5243,8 +5319,8 @@
       "rules": [
         "PUBLIC_API_SIGNATURE_CHANGED"
       ],
-      "risk": 34,
-      "level": "MEDIUM",
+      "risk": 17,
+      "level": "LOW",
       "B": {
         "changed": {
           "tp": 3,
@@ -6199,9 +6275,10 @@
       "statusOk": true,
       "findingsOk": true,
       "rules": [
-        "ENTRYPOINT_IMPACTED"
+        "ENTRYPOINT_IMPACTED",
+        "PUBLIC_API_SIGNATURE_CHANGED"
       ],
-      "risk": 33,
+      "risk": 42,
       "level": "MEDIUM",
       "B": {
         "changed": {
@@ -8164,6 +8241,80 @@
           "fp": 0,
           "fn": 0,
           "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "record-compact-constructor-added",
+      "split": "dev",
+      "fixture": "orders-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "findingsOk": true,
+      "rules": [],
+      "risk": 2,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()",
+            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+          ],
           "extra": []
         }
       }

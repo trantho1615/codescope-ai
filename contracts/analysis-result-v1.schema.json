@@ -64,7 +64,8 @@
         "unresolvedReferences": {"type": "integer", "minimum": 0},
         "unparsedFiles": {"type": "integer", "minimum": 0},
         "truncated": {"type": "boolean"},
-        "durationMs": {"type": "integer", "minimum": 0}
+        "durationMs": {"type": "integer", "minimum": 0},
+        "mergeBaseSha": {"type": "string", "pattern": "^[0-9a-f]{40}$", "description": "Commit the analysis used as the base: where the pull request branched off. Absent when the webhook's base commit was used."}
       }
     },
     "changes": {

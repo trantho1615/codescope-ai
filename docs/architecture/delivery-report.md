@@ -80,6 +80,22 @@ Cập nhật 02/01/2027 (tiếp): GitHub App thật và một cảnh báo sai.
 - **GitHub App thật, chạy trên máy local:** `scripts/analyze_pr.py 59` lấy source bằng installation token và tạo Check Run `neutral` với 7 chú thích trên PR #59, hết khoảng 9 giây, gửi thành công ngay lần đầu. App chỉ có quyền ghi Checks, còn lại chỉ đọc. Webhook do script gửi, chưa nhận trực tiếp từ GitHub. Chưa bật ở development/production.
 - **Cảnh báo sai tìm được nhờ PR thật:** `INTERFACE_METHOD_ADDED` báo cả method của interface vừa tạo và method `private`. Đã sửa (analysis 0.5.1). Benchmark trước đó chỉ kiểm tra rule bắt buộc có mặt nên không bắt được, nay có thêm `absentFindings`.
 
+Cập nhật 02/01/2027 (tiếp): rà soát toàn bộ theo đặc tả, analysis 0.6.0, indexer 0.5.0.
+- **Smoke từng pass giả.** Smoke dùng số PR cố định, nên lần deploy thứ hai trên cùng DB nhận lại run cũ mà worker mới không phải làm gì. Nay mỗi lần dùng số PR mới và kiểm tra run được tạo mới. Chạy hai lần liên tiếp trên cùng DB: 29/29 cả hai lần, số run tăng từ 3 lên 6.
+- **Sai kết quả phân tích:** so với `base.sha` thay vì điểm rẽ nhánh (ADR 0006); thay đổi ở route của class, constructor rút gọn, khối khởi tạo bị bỏ sót (ADR 0003); nhiều cảnh báo sai hoặc thiếu (ADR 0004); package tên `vendor`, `build` bị bỏ qua; test ném exception không được tính là hồi quy (ADR 0009).
+- **Mất kết quả hoặc kẹt:** PR quay lại head cũ không được phân tích (ADR 0005); retry sau khi Check Run đã có trả HTTP 500; một Check Run bị từ chối vĩnh viễn được gửi lại mãi và làm chậm các sự kiện sau nó trong outbox (ADR 0006); lỗi ngoài dự kiến trong worker khiến event lặp mãi.
+- **Bảo mật:** log của httpx có thể chứa token trong URL tải archive của repo riêng tư; tiêu đề finding cho phép chèn Markdown vào Check Run.
+- **Giao diện:** repository, PR và finding chỉ hiện trang đầu, nay có nút tải thêm.
+- **Đã chạy (Windows 11 + Docker Desktop):**
+  - Indexer 18 test; backend 21 unit + 24 integration; pytest 194 pass, 4 skip, coverage 94%; vitest 16; ruff, eslint, tsc sạch; benchmark 103/103.
+  - Bốn integration test mới của backend fail trên code cũ và pass trên code mới.
+  - Project compose tạm với `compose.deploy.yaml`, image build từ code này (trừ một sửa nhỏ sau đó ở rule `INTERFACE_METHOD_ADDED`, đã có unit test): smoke 29/29 hai lần, 32/32 khi tắt broker giữa chừng; A → B → A qua webhook ký cho run A `COMPLETED`, attempt 2, B `SUPERSEDED`.
+  - `promtool check rules`: 8 rule hợp lệ, gồm `CheckRunAbandoned`.
+  - PR #58, #59, #60 của repo này có `base.sha` khác điểm rẽ nhánh; đã phân tích lại #59 và #60.
+- **Đã deploy lên development trước đợt này:** PR #59 và #60.
+- **Chưa chạy trên máy:** smoke có runner và sandbox thật với bản này (CI chạy trên PR); alert `CheckRunAbandoned` chưa từng kêu thật.
+- **Giới hạn đã biết:** nếu worker chết hẳn (ví dụ hết bộ nhớ) khi đang xử lý, message được giao lại mà không có giới hạn số lần; độ phủ Java chưa đo (đặc tả §15); precision của finding chưa đo.
+
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
 - `/actuator/health` cũ luôn trả `UP` dù DB/broker chết → thay bằng Actuator liveness/readiness thật (DB + RabbitMQ), Prometheus metrics, healthcheck cho mọi container.

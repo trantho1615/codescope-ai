@@ -57,7 +57,7 @@
           "overrides": {"type": "array", "maxItems": 50, "items": {"$ref": "#/$defs/symbolKey"}},
           "entrypoint": {"$ref": "#/$defs/entrypoint"},
           "shapeHash": {
-            "description": "CLASS symbols only (indexer 0.4.0+): SHA-256 of header, annotations, record components and enum constant names, without fields.",
+            "description": "CLASS symbols only (indexer 0.4.0+): SHA-256 of header, annotations, record components, enum constant names, initialiser blocks and annotation members, without fields.",
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
           },

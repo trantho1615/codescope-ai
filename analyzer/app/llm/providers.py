@@ -146,7 +146,7 @@ class ChatCompletionsProvider:
             return LlmCall(status="FAILED", error_code="TRUNCATED" if truncated else "INCOMPLETE", **base)
         try:
             output = json.loads(message.get("content") or "")
-        except ValueError:
+        except (ValueError, TypeError):  # TypeError: some servers answer with a list of content parts
             output = None
         if not isinstance(output, dict):
             return LlmCall(status="REJECTED_OUTPUT", error_code="INVALID_OUTPUT", **base)

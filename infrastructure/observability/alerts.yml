@@ -23,6 +23,10 @@ groups:
         for: 10m
         labels: {severity: warning}
         annotations: {summary: "Outbox has more than 20 unpublished events for 10 minutes (broker or GitHub down?)"}
+      - alert: CheckRunAbandoned
+        expr: sum(codescope_outbox_publish_total{outcome="abandoned"}) > 0
+        labels: {severity: warning}
+        annotations: {summary: "GitHub kept refusing a Check Run as invalid and it was given up (until the backend restarts)"}
       - alert: AnalysisFailureRateHigh
         expr: |
           sum(rate(codescope_worker_events_total{outcome=~"failed|dead_lettered"}[15m]))

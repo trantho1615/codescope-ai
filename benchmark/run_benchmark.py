@@ -10,9 +10,11 @@ Writes benchmark/manifest.json (commit SHA -> snapshot) as a side effect.
 
 import argparse
 import dataclasses
+import hashlib
 import json
 import shutil
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
@@ -25,7 +27,7 @@ sys.path.insert(0, str(ROOT / "analyzer"))
 from app.config import AnalysisLimits  # noqa: E402
 from app.indexing.indexer import run_indexer  # noqa: E402
 from app.indexing.source import apply_overlay, fixture_sha  # noqa: E402
-from app.pipeline import analyze_artifacts  # noqa: E402
+from app.pipeline import ANALYSIS_VERSION, analyze_artifacts  # noqa: E402
 
 CASES = ROOT / "benchmark/cases"
 FIXTURES = ROOT / "benchmark/fixtures"
@@ -42,6 +44,30 @@ def load_cases() -> list[tuple[Path, dict]]:
 def base_label(base: str) -> str:
     """'repos/orders-service/base' -> 'orders-service:base' (the label behind the synthetic base SHA)."""
     return base.split("/")[1] + ":base"
+
+
+def dataset_hash() -> str:
+    """SHA-256 over the path and content of every case and fixture file, with normalised line endings."""
+    digest = hashlib.sha256()
+    for path in sorted(p for root in (CASES, FIXTURES) for p in root.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return digest.hexdigest()
+
+
+def git_commit() -> str | None:
+    """Current commit, marked when analyzer or dataset files differ from it. None outside a git checkout."""
+    paths = ("analyzer/app", "java-indexer/src", "benchmark/cases", "benchmark/fixtures")
+    try:
+        head, dirty = (
+            subprocess.run(
+                ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+            ).stdout.strip()
+            for args in (("rev-parse", "HEAD"), ("status", "--porcelain", "--", *paths))
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return f"{head}+uncommitted" if dirty else head
 
 
 def write_manifest(cases: list[tuple[Path, dict]]) -> dict:
@@ -198,8 +224,13 @@ def main() -> int:
                 }
             )
     splits = sorted({c["split"] for c in cases})
+    statuses = [c["status"] for c in cases]
     report = {
+        "analysisVersion": ANALYSIS_VERSION,
+        "commit": git_commit(),
+        "statuses": {s: statuses.count(s) for s in sorted(set(statuses))},
         "dataset": {
+            "sha256": dataset_hash(),
             "cases": len(cases),
             "bySplit": {s: sum(c["split"] == s for c in cases) for s in splits},
             "fixtures": sorted({c["fixture"] for c in cases}),

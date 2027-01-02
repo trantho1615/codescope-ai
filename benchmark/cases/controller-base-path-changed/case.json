@@ -1,0 +1,25 @@
+{
+  "id": "controller-base-path-changed",
+  "description": "Base path of a controller changed on the class; no handler method was touched.",
+  "base": "repos/orders-service/base",
+  "split": "dev",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.api.OrderController",
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "com.acme.orders.api.OrderController#get(long)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
+      "com.acme.orders.api.OrderController#get(long)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "ENTRYPOINT_IMPACTED",
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

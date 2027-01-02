@@ -27,7 +27,8 @@ dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --e
 | BackendDown | backend không scrape được 2 phút | `dc logs --tail 200 backend`; thường do DB/broker; `dc start rabbitmq postgres` rồi `dc restart backend worker` |
 | WorkerNotConsuming | không worker nào sẵn sàng | `dc logs worker`; worker tự thoát khi mất broker và được restart; kiểm tra RabbitMQ |
 | OutboxBacklog | > 20 event chưa publish trong 10 phút | xem `last_error`: `ConnectException` = broker sập; `GitHubException` = GitHub/credentials. Outbox tự retry, backoff tối đa 5 phút |
-| AnalysisFailureRateHigh | > 20% phân tích FAILED/DLQ | `error_code` của run: `INDEXER_TIMEOUT` (repo quá lớn, tăng `INDEXER_TIMEOUT_SECONDS`), `SOURCE_*` (GitHub/quyền) |
+| CheckRunAbandoned | GitHub từ chối một Check Run 10 lần với 400/404/410/422 nên outbox đã bỏ | `SELECT aggregate_id, last_error FROM outbox_events WHERE last_error LIKE 'GAVE_UP%'`. 404: App chưa cài trên repo; 422: nội dung sai, báo lỗi cho người phát triển. Alert tắt khi backend khởi động lại |
+| AnalysisFailureRateHigh | > 20% phân tích FAILED/DLQ | `error_code` của run: `INDEXER_TIMEOUT` (repo quá lớn, tăng `INDEXER_TIMEOUT_SECONDS`), `SOURCE_*` (GitHub/quyền), `INDEXER_KILLED_9` (hết bộ nhớ), `ANALYSIS_ERROR` (lỗi trong worker, xem `analysis_error` trong log) |
 | DeadLetterQueueNotEmpty | có message trong `codescope.analysis.dlq` | xem bên dưới |
 | TraceStoreDown | Tempo không scrape được 10 phút | phân tích không bị ảnh hưởng, chỉ mất trace mới; `dc logs --tail 50 tempo`, `dc restart tempo` |
 | Http5xxRate | backend trả 5xx | tìm `request_failed` trong log, lấy `errorType` + `correlationId` |

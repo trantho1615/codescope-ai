@@ -446,7 +446,9 @@ CASE_SPECS = {
 }
 
 DELETED = {"inv-unused-file-deleted": ["src/main/java/com/acme/inventory/report/StockReport.java"]}
+# A default method breaks no implementation. Added after the analyzer was seen to report it.
+ABSENT = {"inv-default-method-added": ["INTERFACE_METHOD_ADDED"]}
 
 
 if __name__ == "__main__":
-    write_cases(Model(BASE, "holdout", K, TESTS, ENTRYPOINTS, EDGES, DELETED), CASE_SPECS)
+    write_cases(Model(BASE, "holdout", K, TESTS, ENTRYPOINTS, EDGES, DELETED, ABSENT), CASE_SPECS)

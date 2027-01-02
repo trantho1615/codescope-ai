@@ -6,13 +6,17 @@ import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.body.AnnotationMemberDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
+import com.github.javaparser.ast.body.InitializerDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
@@ -23,8 +27,10 @@ import com.github.javaparser.ast.expr.MethodReferenceExpr;
 import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithImplements;
+import com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters;
 import com.github.javaparser.ast.stmt.ExplicitConstructorInvocationStmt;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
+import com.github.javaparser.ast.type.TypeParameter;
 import com.github.javaparser.printer.DefaultPrettyPrinter;
 import com.github.javaparser.printer.configuration.DefaultConfigurationOption;
 import com.github.javaparser.printer.configuration.DefaultPrinterConfiguration;
@@ -60,7 +66,7 @@ import java.util.function.Supplier;
  * Resolution is best-effort: reflection, dynamic dispatch, proxies and DI are not fully resolved.
  */
 public final class JavaIndexer {
-    public static final String VERSION = "0.4.0";
+    public static final String VERSION = "0.5.0";
     static final int MAX_UNRESOLVED_CALLS = 100_000;
     private static final ParserConfiguration.LanguageLevel LEVEL = ParserConfiguration.LanguageLevel.JAVA_25;
     private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest",
@@ -140,6 +146,8 @@ public final class JavaIndexer {
         final Map<String, Set<String>> supertypes = new HashMap<>();
         final Map<String, List<String>> overrides = new HashMap<>();
         final Map<String, List<String>> methodKeys = new HashMap<>();
+        /** Record type -> compact constructor, for records where no other constructor takes as many arguments. */
+        final Map<String, Canonical> canonicals = new HashMap<>();
         final Set<String> projectTypes = new HashSet<>();
         final Set<String> projectFieldNames = new HashSet<>();
         final Set<String> fieldAccesses = new HashSet<>();
@@ -148,6 +156,8 @@ public final class JavaIndexer {
         int unresolved;
         int unresolvedDropped;
     }
+
+    private record Canonical(String key, int arity) {}
 
     private record SymbolDraft(String key, String kind, String file, int startLine, int endLine, String signature,
                                String visibility, String bodyHash, boolean isTest, boolean keyResolved,
@@ -179,6 +189,8 @@ public final class JavaIndexer {
                     addCallable(state, parsed, type, typeKey, method, false, isInterface);
                 } else if (member instanceof ConstructorDeclaration constructor) {
                     addCallable(state, parsed, type, typeKey, constructor, true, false);
+                } else if (member instanceof CompactConstructorDeclaration compact && type instanceof RecordDeclaration r) {
+                    addCompactConstructor(state, parsed, r, typeKey, compact);
                 }
             }
         }
@@ -206,6 +218,31 @@ public final class JavaIndexer {
                 visibility(callable.getAccessSpecifier(), inInterface), sha256(printer.print(callable)),
                 annotations.stream().anyMatch(TEST_ANNOTATIONS::contains), resolved, annotations, entrypoint,
                 typeKey, constructor ? "<init>" : callable.getNameAsString(), params, null, null));
+    }
+
+    /** A record's {@code Name { ... }} constructor; its parameters are the record components. */
+    private void addCompactConstructor(State state, Parsed parsed, RecordDeclaration type, String typeKey,
+                                       CompactConstructorDeclaration compact) {
+        String key = SymbolKeys.canonicalFallback(typeKey, type);
+        boolean resolved = false;
+        try {
+            key = SymbolKeys.canonical(typeKey, type);
+            resolved = true;
+        } catch (RuntimeException | StackOverflowError e) {
+            // Keep the source-spelled fallback key; resolution status is reported per symbol.
+        }
+        int arity = type.getParameters().size();
+        boolean unique = type.getConstructors().stream().noneMatch(c -> c.getParameters().size() == arity
+                || c.getParameters().stream().anyMatch(Parameter::isVarArgs));
+        if (unique) state.canonicals.put(typeKey, new Canonical(key, arity));
+        List<String> types = type.getParameters().stream()
+                .map(p -> p.getType().asString() + (p.isVarArgs() ? "..." : "")).toList();
+        state.keysByNode.put(compact, key);
+        put(state, new SymbolDraft(key, "CONSTRUCTOR", parsed.file().relative(), line(compact, true), line(compact, false),
+                compact.getAccessSpecifier().asString() + ' ' + type.getNameAsString() + '(' + String.join(", ", types) + ')',
+                visibility(compact.getAccessSpecifier(), false), sha256(printer.print(compact)), false, resolved,
+                annotations(compact.getAnnotations()), null, typeKey, "<init>",
+                types.stream().map(SymbolKeys::erase).toList(), null, null));
     }
 
     private static void put(State state, SymbolDraft draft) {
@@ -267,13 +304,25 @@ public final class JavaIndexer {
                     () -> call.getScope().orElseThrow().calculateResolvedType().asReferenceType().getQualifiedName());
         }
         for (ObjectCreationExpr creation : unit.findAll(ObjectCreationExpr.class)) {
-            record(state, creation, "new " + creation.getType().getNameAsString(), creation.getArguments().size(),
-                    () -> SymbolKeys.of(creation.resolve(), true),
-                    () -> creation.getType().resolve().asReferenceType().getQualifiedName());
+            String name = "new " + creation.getType().getNameAsString();
+            int arguments = creation.getArguments().size();
+            Supplier<String> type = () -> creation.getType().resolve().asReferenceType().getQualifiedName();
+            Canonical canonical = state.canonicals.isEmpty() ? null : state.canonicals.get(attempt(type));
+            if (canonical != null && canonical.arity() == arguments) {
+                record(state, creation, name, arguments, canonical::key, null);
+                // The components are declared on the record, so a change there concerns its users as well.
+                record(state, creation, name, arguments, () -> { throw new UnsupportedOperationException(); }, type);
+            } else {
+                record(state, creation, name, arguments, () -> SymbolKeys.of(creation.resolve(), true), type);
+            }
         }
         for (ExplicitConstructorInvocationStmt invocation : unit.findAll(ExplicitConstructorInvocationStmt.class)) {
-            record(state, invocation, invocation.isThis() ? "this" : "super", invocation.getArguments().size(),
-                    () -> SymbolKeys.of(invocation.resolve(), true), null);
+            int arguments = invocation.getArguments().size();
+            Canonical canonical = invocation.isThis() ? invocation.findAncestor(RecordDeclaration.class)
+                    .flatMap(TypeDeclaration::getFullyQualifiedName).map(state.canonicals::get).orElse(null) : null;
+            record(state, invocation, invocation.isThis() ? "this" : "super", arguments,
+                    canonical != null && canonical.arity() == arguments ? canonical::key
+                            : () -> SymbolKeys.of(invocation.resolve(), true), null);
         }
         for (MethodReferenceExpr reference : unit.findAll(MethodReferenceExpr.class)) {
             record(state, reference, reference.getIdentifier(), 0, () -> resolveReference(reference, state), null);
@@ -412,18 +461,29 @@ public final class JavaIndexer {
         StringBuilder header = new StringBuilder();
         type.getModifiers().forEach(m -> header.append(m.getKeyword().asString()).append(' '));
         header.append(kindWord(type)).append(' ').append(type.getNameAsString());
+        if (type instanceof NodeWithTypeParameters<?> g && !g.getTypeParameters().isEmpty()) {
+            header.append('<').append(String.join(", ", g.getTypeParameters().stream().map(TypeParameter::asString).toList()))
+                    .append('>');
+        }
+        if (type instanceof RecordDeclaration r) {
+            header.append('(').append(String.join(", ", r.getParameters().stream().map(p ->
+                    p.getType().asString() + (p.isVarArgs() ? "... " : " ") + p.getNameAsString()).toList())).append(')');
+        }
         if (type instanceof ClassOrInterfaceDeclaration c) {
             if (!c.getExtendedTypes().isEmpty()) header.append(" extends ").append(join(c.getExtendedTypes()));
         }
         if (type instanceof NodeWithImplements<?> n && !n.getImplementedTypes().isEmpty()) {
             header.append(" implements ").append(join(n.getImplementedTypes()));
         }
+        if (type instanceof ClassOrInterfaceDeclaration c && !c.getPermittedTypes().isEmpty()) {
+            header.append(" permits ").append(join(c.getPermittedTypes()));
+        }
         return truncate(header.toString(), 4000);
     }
 
     /**
-     * Hash input for a class: header, annotations, record components, enum constants and, on request, fields;
-     * member bodies have their own hashes. Without fields, an enum constant counts by name only: its arguments
+     * Hash input for a class: header, annotations, record components, enum constants, initialiser blocks, annotation
+     * members and, on request, fields; methods and constructors have their own hashes. Without fields, an enum constant counts by name only: its arguments
      * are covered by its own field hash.
      */
     private String classShape(TypeDeclaration<?> type, boolean withFields) {
@@ -433,7 +493,9 @@ public final class JavaIndexer {
         if (type instanceof EnumDeclaration e) e.getEntries().forEach(en ->
                 shape.append(withFields ? printer.print(en) : en.getNameAsString()).append('\n'));
         for (BodyDeclaration<?> member : type.getMembers()) {
-            if (withFields && member instanceof FieldDeclaration field) shape.append(printer.print(field)).append('\n');
+            boolean own = member instanceof InitializerDeclaration || member instanceof AnnotationMemberDeclaration
+                    || withFields && member instanceof FieldDeclaration;
+            if (own) shape.append(printer.print(member)).append('\n');
         }
         return shape.toString();
     }

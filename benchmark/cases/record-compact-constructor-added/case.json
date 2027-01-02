@@ -1,0 +1,20 @@
+{
+  "id": "record-compact-constructor-added",
+  "description": "Validation added in the compact constructor of a record that only tests construct.",
+  "base": "repos/orders-service/base",
+  "split": "dev",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.orders.domain.Line#<init>(java.lang.String,int,java.math.BigDecimal)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.orders.pricing.PriceCalculatorTest#sumsLines()",
+      "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

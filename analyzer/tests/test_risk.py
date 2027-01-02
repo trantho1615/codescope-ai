@@ -77,9 +77,9 @@ def test_private_changes_are_not_public_api_findings():
 def test_interface_method_added_flags_external_implementors():
     iface = sym("p.Port", kind="CLASS", sig="public interface Port")
     base = art([iface])
-    head = art([iface, sym("p.Port#close()", sig="void close()")])
+    head = art([iface, sym("p.Port#close()", sig=" abstract void close()")])
     assert "INTERFACE_METHOD_ADDED" in rules_of(run(base, head))
-    default = art([iface, sym("p.Port#close()", sig="default void close()")])
+    default = art([iface, sym("p.Port#close()", sig=" void close()")])
     assert "INTERFACE_METHOD_ADDED" not in rules_of(run(base, default))
     private = art([iface, sym("p.Port#close()", vis="PRIVATE", sig="private void close()")])
     assert "INTERFACE_METHOD_ADDED" not in rules_of(run(base, private))
@@ -92,9 +92,9 @@ def test_methods_of_a_new_interface_break_nobody():
         [
             sym(SVC),
             iface,
-            sym("p.Port#close()", sig="void close()"),
+            sym("p.Port#close()", sig=" abstract void close()"),
             nested,
-            sym("p.Svc.Body#run()", sig="void run()"),
+            sym("p.Svc.Body#run()", sig=" abstract void run()"),
         ]
     )
     assert "INTERFACE_METHOD_ADDED" not in rules_of(run(art([sym(SVC)]), head))

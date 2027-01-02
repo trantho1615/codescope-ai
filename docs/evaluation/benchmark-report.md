@@ -5,13 +5,13 @@
 ## Kết luận ngắn
 
 - **Số sạch gần nhất** là lần chạy đầu tiên trên `holdout-2`, khi nhãn đã chốt và analyzer chưa từng thấy fixture: impact recall **0.81**, endpoint recall **0.62**, test recall **0.76**, impact precision 0.94. Mục tiêu impact recall ≥ 0.85 và test recall ≥ 0.80 **chưa đạt** ở lần đo này.
-- Các lỗi do lần chạy đó chỉ ra đã được sửa (ADR 0010). Bản hiện tại đúng cả 101 case, nhưng trên dữ liệu **đã thấy**. Con số 1.00 chỉ có nghĩa là bộ hồi quy xanh, **không phải** ước lượng độ chính xác.
+- Các lỗi do lần chạy đó chỉ ra đã được sửa (ADR 0010). Bản hiện tại đúng cả 103 case, nhưng trên dữ liệu **đã thấy**. Con số 1.00 chỉ có nghĩa là bộ hồi quy xanh, **không phải** ước lượng độ chính xác.
 
 ## Bộ dữ liệu
 
 | Fixture | File Java | Đặc điểm | Case | Tập |
 |---|---|---|---|---|
-| `orders-service` | 12 | controller Spring, interface + implementation, overload, nested class, record, thư viện ngoài không phân giải được | 14 | `dev` |
+| `orders-service` | 12 | controller Spring, interface + implementation, overload, nested class, record, thư viện ngoài không phân giải được | 17 | `dev` |
 | `inventory-service` | 23 | template method, dispatch qua interface, method reference, lambda, enum, record, hằng số, exception, 2 controller | 44 | `holdout` |
 | `billing-service` | 32 | Maven **3 module**, constructor injection kiểu Spring, `@Bean`, `List<TaxPolicy>` được inject, interface generic có default method, decorator, template method dưới interface | 42 | `holdout-2` |
 
@@ -33,7 +33,8 @@
 | 0.4.0: 3 bước, dispatch tốn bước | 0.93 / 0.59 | 1.00 / 0.31 | 0.93 / 0.63 | đo lại để so sánh |
 | **Dispatch miễn phí, 3 lời gọi** | **0.94 / 0.81** | **1.00 / 0.62** | **0.94 / 0.76** | **sạch: lần chạy đầu** |
 | Như trên + sửa 3 lỗi | 1.00 / 0.82 | 1.00 / 0.60 | 1.00 / 0.80 | đã thấy |
-| 0.5.0 đang triển khai: + 5 lời gọi | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | đã thấy |
+| 0.5.0: + 5 lời gọi | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | đã thấy |
+| 0.6.0 hiện tại: rule chính xác hơn, so với điểm rẽ nhánh | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | đã thấy |
 
 Trên `holdout` cũ, riêng việc miễn phí dispatch đã nâng impact recall từ 0.80 lên 0.99. Nếu chỉ nhìn tập đó thì đã kết luận nhầm là xong. Phương án A trên `holdout-2`: endpoint recall 0.04, test precision 0.58 / recall 0.24.
 
@@ -44,7 +45,27 @@ Trên `holdout` cũ, riêng việc miễn phí dispatch đã nâng impact recall
 3. **Constructor gọi trong field initializer của class test** không nối tới test nào.
 4. **Dương tính giả khi chỉ một hằng số đổi.** Đổi `Money.ZERO` kéo theo mọi nơi tạo `Money` (11 symbol và 3 test thừa).
 
-Trạng thái và rule bắt buộc đúng ở 101/101 case. Case `new-interface-added` (thêm 02/01/2027, viết sau khi thấy lỗi trên PR #59) còn kiểm tra rule **không được** báo, qua trường `absentFindings`; các case khác chưa chấm cảnh báo thừa. Việc này chạy trong CI và chặn merge nếu lệch.
+Trạng thái và rule bắt buộc đúng ở 103/103 case. Case `new-interface-added` (thêm 02/01/2027, viết sau khi thấy lỗi trên PR #59) còn kiểm tra rule **không được** báo, qua trường `absentFindings`; `inv-default-method-added` cũng vậy. Các case khác chưa chấm cảnh báo thừa. Việc này chạy trong CI và chặn merge nếu lệch.
+
+## Rà soát ngày 02/01/2027: lỗi mà benchmark không bắt được
+
+Đọc lại toàn bộ code theo đặc tả và chạy trên PR thật cho thấy điểm 1.00 ở trên che nhiều lỗi, vì không case nào chạm tới chúng. Ví dụ: đổi `@RequestMapping` trên class controller, hay thêm constructor rút gọn vào record, trước đây cho 0 thay đổi và điểm 0. Hai case `controller-base-path-changed` và `record-compact-constructor-added` (tập `dev`, viết sau khi thấy lỗi) giữ cho chúng không quay lại.
+
+Điểm của 7 case đổi do rule chính xác hơn, nhãn không đổi:
+
+| Case | Trước | Nay | Lý do |
+|---|---|---|---|
+| `bil-service-method-added`, `interface-method-added`, `inv-interface-method-added` | 32 | 13 | method mới chưa có code cũ nào gọi tới, không tính là nguy cơ hồi quy |
+| `inv-default-method-added` | 12 | 2 | default method không phá implementation nào |
+| `inv-method-renamed` | 34 | 17 | test gọi tên mới, không còn bị coi là thiếu test |
+| `inv-method-removed-test-updated` | 20 | 15 | như trên |
+| `inv-record-component-added` | 33 | 42 | đổi thành phần của record là đổi constructor public |
+
+## Những gì đặc tả §9.2 yêu cầu mà chưa đo
+
+- **Precision và tỷ lệ báo sai của finding.** Nhãn chỉ ghi rule bắt buộc và vài rule cấm, chưa ghi đủ mọi finding đúng của từng case. Số precision ở trên là của symbol, endpoint và test, không phải của finding.
+- **Recall trên repo của người khác, do người khác gán nhãn.**
+- **Tỷ lệ khẳng định không có bằng chứng của LLM** (xem phương án C).
 
 ## Thay đổi do benchmark phát hiện trước đó (tập `dev`, ghi trong ADR 0003/0004)
 
@@ -81,9 +102,16 @@ Chạy toàn luồng (tải từ GitHub, webhook ký, hàng đợi, worker, LLM 
 
 Nếu không bỏ qua `benchmark/`, PR #57 báo 132 thay đổi (116 là fixture) và luôn `PARTIAL` vì một fixture cố ý sai cú pháp. Chưa có nhãn cho các PR này, nên đây là bằng chứng chạy được, không phải độ chính xác.
 
+Chạy lại bằng analyzer 0.6.0 (02/01/2027, chỉ tải và phân tích, không qua hàng đợi, không LLM): worker so với điểm rẽ nhánh thay vì `base.sha`, hai commit khác nhau ở cả hai PR.
+
+| PR | Điểm | Thay đổi | Ghi chú |
+|---|---|---|---|
+| #59 GitHub App và tracing | 65 HIGH (bản 0.5.0: 68) | 39 | 7 finding |
+| #60 sửa rule interface | 5 LOW | 1 | 0 finding |
+
 ## Độ trễ
 
-- **Fixture nhỏ** (index head + analyze, JVM khởi động mới): p50 1.6 s / p95 2.4 s cho 101 case (`--jobs 4`, 02/01/2027). Lần đo 31/12 lúc máy rảnh hơn là 1.1 s / 1.2 s.
+- **Fixture nhỏ** (index head + analyze, JVM khởi động mới): p50 1.6 s / p95 2.4 s cho 101 case (`--jobs 4`, 02/01/2027). Lần đo 31/12 lúc máy rảnh hơn là 1.1 s / 1.2 s; lần chạy 103 case của bản 0.6.0, lúc máy gần hết RAM, là 3.0 s / 4.6 s.
 - **Repo cỡ giới hạn của đặc tả §9.3** (`benchmark/measure_scale.py`: 52.560 dòng, 600 file, đổi 10 file; index cả base và head như worker): trung vị 71.4 s, lâu nhất 72.1 s trong 3 lần chạy. Mục tiêu p95 ≤ 120 s: cả 3 lần đều đạt, nhưng 3 lần là quá ít để gọi là p95. Mã nguồn là code thật của dự án nhân bản dưới package khác nhau, nên thời gian parse và phân giải thực tế, còn hình dạng đồ thị thì không.
 
 ## Tái lập

@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class AnalysisScheduler {
-    public static final String CONFIG = "static-v2;calls=5;rules=2;scoring=heuristic-v2";
+    public static final String CONFIG = "static-v3;base=merge-base;calls=5;rules=3;scoring=heuristic-v2";
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final MeterRegistry meters;
@@ -56,11 +56,24 @@ public class AnalysisScheduler {
         if (created == 0) {
             UUID existing = db.queryForObject("""
                     SELECT id FROM analysis_runs WHERE pull_request_id=? AND base_sha=? AND head_sha=?
-                    AND analyzer_config_hash=?""", UUID.class,
+                    AND analyzer_config_hash=? FOR UPDATE""", UUID.class,
                     target.pullRequestId(), target.baseSha(), target.headSha(), configHash);
-            return new Scheduled("EXISTING_RUN", existing);
+            makeCurrent(existing, target, actor);
+            // The PR went back to this head (A -> B -> A) before its run had finished.
+            var superseded = db.queryForList("SELECT attempt FROM analysis_runs WHERE id=? AND status='SUPERSEDED'",
+                    Integer.class, existing);
+            if (superseded.isEmpty()) return new Scheduled("EXISTING_RUN", existing);
+            return requeue(existing, target, "SUPERSEDED", superseded.getFirst(), correlationId, actor, "HEAD_RETURNED");
         }
         transition(run, null, "QUEUED", actor, "SCHEDULED");
+        makeCurrent(run, target, actor);
+        enqueue(run, target, 1, correlationId);
+        meters.counter("codescope.runs.scheduled").increment();
+        return new Scheduled("QUEUED", run);
+    }
+
+    /** Points the PR at the run and its commits, and supersedes every other run that is still active. */
+    private void makeCurrent(UUID run, Target target, String actor) {
         var superseded = db.queryForList("""
                 UPDATE analysis_runs SET status='SUPERSEDED', updated_at=now()
                 WHERE pull_request_id=? AND id<>? AND status IN ('QUEUED','RUNNING') RETURNING id
@@ -69,9 +82,6 @@ public class AnalysisScheduler {
         db.update("""
                 UPDATE pull_requests SET latest_run_id=?, latest_head_sha=?, latest_base_sha=?, updated_at=now()
                 WHERE id=?""", run, target.headSha(), target.baseSha(), target.pullRequestId());
-        enqueue(run, target, 1, correlationId);
-        meters.counter("codescope.runs.scheduled").increment();
-        return new Scheduled("QUEUED", run);
     }
 
     /** Re-queues a FAILED run with a new attempt and a new event; other states are left untouched. */
@@ -84,10 +94,15 @@ public class AnalysisScheduler {
         int attempt = (int) rows.getFirst()[1];
         if (!status.equals("FAILED")) return new Scheduled("EXISTING_RUN", runId);
         if (attempt >= 5) throw new ApiException(409, "RETRY_LIMIT_REACHED", "Run failed 5 times; investigate first");
+        return requeue(runId, target, status, attempt, correlationId, actor, "RETRY");
+    }
+
+    private Scheduled requeue(UUID runId, Target target, String from, int attempt, UUID correlationId, String actor,
+                              String reason) {
         db.update("""
                 UPDATE analysis_runs SET status='QUEUED', attempt=?, started_at=NULL, completed_at=NULL,
                 error_code=NULL, error_message_sanitized=NULL, updated_at=now() WHERE id=?""", attempt + 1, runId);
-        transition(runId, "FAILED", "QUEUED", actor, "RETRY");
+        transition(runId, from, "QUEUED", actor, reason);
         // An older attempt's event that was never relayed must not be delivered after the new one.
         db.update("""
                 UPDATE outbox_events SET published_at=now(), last_error='SUPERSEDED_BY_RETRY'

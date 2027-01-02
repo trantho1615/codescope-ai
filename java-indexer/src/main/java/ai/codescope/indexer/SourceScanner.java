@@ -37,10 +37,10 @@ public final class SourceScanner {
         Files.walkFileTree(realRoot, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                if (!dir.equals(realRoot) && (attrs.isSymbolicLink() || EXCLUDED_DIRS.contains(dir.getFileName().toString()))) {
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
                 String rel = relative(realRoot, dir);
+                // Below a source root the same names are ordinary packages, e.g. com.acme.vendor.
+                boolean excluded = EXCLUDED_DIRS.contains(dir.getFileName().toString()) && !insideSourceRoot(rel);
+                if (!dir.equals(realRoot) && (attrs.isSymbolicLink() || excluded)) return FileVisitResult.SKIP_SUBTREE;
                 if (rel.endsWith("src/main/java") || rel.endsWith("src/test/java")) sourceRoots.add(dir);
                 return FileVisitResult.CONTINUE;
             }
@@ -77,6 +77,11 @@ public final class SourceScanner {
             }
         }
         return new ScanResult(realRoot, List.copyOf(sourceRoots), List.copyOf(files), List.copyOf(warnings), truncated[0]);
+    }
+
+    private static boolean insideSourceRoot(String relative) {
+        String path = '/' + relative;
+        return path.contains("/src/main/java/") || path.contains("/src/test/java/");
     }
 
     static String relative(Path root, Path path) {

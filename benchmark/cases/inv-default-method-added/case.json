@@ -12,6 +12,9 @@
     "entrypoints": [],
     "tests": [],
     "status": "COMPLETED",
-    "findings": []
+    "findings": [],
+    "absentFindings": [
+      "INTERFACE_METHOD_ADDED"
+    ]
   }
 }

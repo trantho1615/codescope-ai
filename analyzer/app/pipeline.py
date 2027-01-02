@@ -13,9 +13,11 @@ from app.indexing.indexer import run_indexer
 from app.llm import explain as llm
 from app.llm.base import LlmProvider
 from app.risk import rules
-from app.risk.scoring import ScoreInputs, score
+from app.risk.scoring import SEVERITY_WEIGHT, ScoreInputs, score
 
-ANALYSIS_VERSION = "codescope-analysis-0.5.1"
+ANALYSIS_VERSION = "codescope-analysis-0.6.0"
+# Array limits of the result contract.
+MAX_CHANGES, MAX_EDGES, MAX_FINDINGS, MAX_TESTS = 5000, 20_000, 200, 2000
 __all__ = ["ANALYSIS_VERSION", "SKIP_REASON", "analyze_artifacts", "analyze_snapshots", "failed_result"]
 
 
@@ -114,7 +116,7 @@ def _edges(graph: CodeGraph, keys: set[str]) -> list[dict]:
             )
             if edge.via == "field":
                 out["metadata"].setdefault("fields", []).append(edge.detail)
-    return list(merged.values())[:20000]
+    return list(merged.values())
 
 
 def analyze_artifacts(
@@ -135,12 +137,18 @@ def analyze_artifacts(
     impact = reverse_impact(
         graph, seeds, limits.max_depth, limits.max_impacted_nodes, diff.changed_fields, diff.field_only
     )
-    production_seeds = [c.key for c in diff.production_changes() if c.kind != "CLASS"]
+    covered = rules.regression_candidates(diff, graph)
+    # Candidates first: only their coverage is scored, and the number of evaluated symbols is capped.
+    production_seeds = list(
+        dict.fromkeys(
+            [c.key for c in covered] + [c.key for c in diff.production_changes() if c.kind != "CLASS"]
+        )
+    )
     coverage = rules.tests_by_seed(graph, production_seeds, limits.max_depth)
 
     findings = (
         rules.public_api_rule(diff, graph)
-        + rules.entrypoint_rule(graph, impact)
+        + rules.entrypoint_rule(diff, graph, impact)
         + rules.wide_impact_rule(impact, limits.max_depth)
         + rules.missing_tests_rule(diff, graph, coverage, limits.max_depth)
         + rules.interface_method_rule(diff, graph)
@@ -148,37 +156,34 @@ def analyze_artifacts(
         + rules.unresolved_rule(diff, graph)
     )
 
-    selected: dict[str, set[str]] = {t: set() for t in impact.tests}
+    related = {t: r for t, r in impact.tests.items() if t not in deleted}  # a deleted test cannot run
+    selected: dict[str, set[str]] = {t: set() for t in related}
     for seed, tests in coverage.items():
         for test in tests:
             selected.setdefault(test, set()).add(seed)
-    for test, reach in impact.tests.items():
+    for test, reach in related.items():
         if not selected[test]:
             selected[test].add(reach.origin)
-    depth = {t: r.depth for t, r in impact.tests.items()}
+    depth = {t: r.depth for t, r in related.items()}
     base_tests = {s["key"] for s in base["symbols"] if s.get("isTest")}
     execution = execute(test_executor, selected, depth, base_tests, max_tests)
     tests = execution.entries
     findings += rules.test_execution_rule(tests, execution.verdicts, graph)
 
     partial = bool(diff.unparsed_files) or not base["complete"] or not head["complete"]
-    reached_entrypoints = [
-        k for k in {**impact.seeds, **impact.impacted} if graph.symbols[k].get("entrypoint")
-    ]
+    reached_entrypoints = rules.reached_entrypoints(graph, impact)
     production = diff.production_changes()
-    covered = rules.regression_candidates(diff, graph)
-    fraction = (sum(1 for c in covered if coverage.get(c.key)) / len(covered)) if covered else None
+    covered = [c for c in covered if c.key in coverage]
+    fraction = (sum(1 for c in covered if coverage[c.key]) / len(covered)) if covered else None
     passing = {e["testIdentifier"] for e in tests if e["status"] == "PASS"}
-    passed_fraction = (
-        sum(1 for c in covered if coverage.get(c.key, set()) & passing) / len(covered) if covered else None
-    )
+    passed_fraction = sum(1 for c in covered if coverage[c.key] & passing) / len(covered) if covered else None
     verdicts = set(execution.verdicts.values())
     risk = score(
         ScoreInputs(
             impacted=len(impact.impacted),
             entrypoints=len(reached_entrypoints),
             changed_production=len(production),
-            signature_changes=len(rules.signature_changes(diff)),
+            signature_changes=len(rules.signature_changes(diff, graph)),
             covered_fraction=fraction,
             severities=[f["severity"] for f in findings],
             partial=partial,
@@ -190,6 +195,8 @@ def analyze_artifacts(
     )
 
     warnings = list(dict.fromkeys(base["warnings"] + head["warnings"] + execution.warnings))
+    if len(production_seeds) > len(coverage):
+        warnings.append("TEST_COVERAGE_TRUNCATED")
     llm_invocations = []
     if provider is not None and production:
         paths = [impact.path_to(k) for k in sorted(impact.impacted)]
@@ -245,6 +252,23 @@ def analyze_artifacts(
         for path in diff.unparsed_files
     ]
 
+    edges = _edges(graph, {n["symbolKey"] for n in nodes})
+    if len(findings) > MAX_FINDINGS:
+        # Executed evidence first, then severity; the sort is stable, so equal findings keep their order.
+        findings.sort(
+            key=lambda f: (f["verificationStatus"] != "TEST_SUPPORTED", -SEVERITY_WEIGHT[f["severity"]])
+        )
+    truncated = impact.truncated or nodes_truncated
+    for name, items, limit in (
+        ("CHANGES", changes, MAX_CHANGES),
+        ("EDGES", edges, MAX_EDGES),
+        ("FINDINGS", findings, MAX_FINDINGS),
+        ("TESTS", tests, MAX_TESTS),
+    ):
+        if len(items) > limit:
+            truncated = True
+            warnings.append(f"{name}_TRUNCATED")
+
     result = {
         "schemaVersion": 1,
         "eventId": event_id,
@@ -259,14 +283,14 @@ def analyze_artifacts(
             "relatedTests": len(tests),
             "unresolvedReferences": graph.ambiguous_references,
             "unparsedFiles": len(diff.unparsed_files),
-            "truncated": impact.truncated or nodes_truncated,
+            "truncated": truncated,
             "durationMs": int((time.monotonic() - started) * 1000),
         },
-        "changes": changes[:5000],
+        "changes": changes[:MAX_CHANGES],
         "nodes": nodes,
-        "edges": _edges(graph, {n["symbolKey"] for n in nodes}),
-        "findings": findings[:200],
-        "tests": tests[:2000],
+        "edges": edges[:MAX_EDGES],
+        "findings": findings[:MAX_FINDINGS],
+        "tests": tests[:MAX_TESTS],
         "llmInvocations": llm_invocations,
         "warnings": warnings[:100],
     }

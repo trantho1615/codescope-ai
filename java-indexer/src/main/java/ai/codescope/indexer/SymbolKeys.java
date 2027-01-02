@@ -2,6 +2,7 @@ package ai.codescope.indexer;
 
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedMethodLikeDeclaration;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,15 +23,26 @@ public final class SymbolKeys {
         return declaration.declaringType().getQualifiedName() + "#" + name + "(" + String.join(",", params) + ")";
     }
 
+    /** Key of a record's canonical constructor. Throws when a component type cannot be resolved. */
+    static String canonical(String typeName, RecordDeclaration record) {
+        List<String> params = new ArrayList<>();
+        for (Parameter p : record.getParameters()) params.add(erase(p.resolve().describeType()));
+        return typeName + "#<init>(" + String.join(",", params) + ")";
+    }
+
+    /** The same with the source spelling of the component types. */
+    static String canonicalFallback(String typeName, RecordDeclaration record) {
+        return typeName + "#<init>(" + String.join(",", spelled(record.getParameters())) + ")";
+    }
+
     /** Fallback when the declaration cannot be resolved: uses source spelling of parameter types. */
     public static String fallback(String typeName, CallableDeclaration<?> declaration, boolean constructor) {
-        List<String> params = new ArrayList<>();
-        for (Parameter p : declaration.getParameters()) {
-            String type = erase(p.getType().asString());
-            params.add(p.isVarArgs() ? type + "..." : type);
-        }
         String name = constructor ? "<init>" : declaration.getNameAsString();
-        return typeName + "#" + name + "(" + String.join(",", params) + ")";
+        return typeName + "#" + name + "(" + String.join(",", spelled(declaration.getParameters())) + ")";
+    }
+
+    private static List<String> spelled(List<Parameter> parameters) {
+        return parameters.stream().map(p -> erase(p.getType().asString()) + (p.isVarArgs() ? "..." : "")).toList();
     }
 
     static String erase(String type) {

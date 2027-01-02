@@ -154,7 +154,12 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
     try:
         source = make_source(start, settings, client)
         with tracing.span("fetch snapshots", source=start["source"]["kind"]):
-            base = source.materialize(event["baseSha"], work / "base")
+            merge_base, notes = None, []
+            if isinstance(source, GitHubTarballProvider):
+                merge_base = source.merge_base(event["baseSha"], event["headSha"])
+                if merge_base is None:
+                    notes.append("MERGE_BASE_UNAVAILABLE")
+            base = source.materialize(merge_base or event["baseSha"], work / "base")
             head = source.materialize(event["headSha"], work / "head")
         executor = None
         if settings.runner.allows(start["source"]):
@@ -174,15 +179,18 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
             test_executor=executor,
             max_tests=settings.runner.max_tests,
         )
-        if start["source"]["kind"] != "fixture" and settings.excluded_paths:
+        if isinstance(source, GitHubTarballProvider):
+            if merge_base is not None:
+                result["summary"]["mergeBaseSha"] = merge_base
             # Say so in the report: changes under these folders were not looked at.
-            excluded = [f"PATH_EXCLUDED:{p}"[:200] for p in settings.excluded_paths]
-            result["warnings"] = (excluded + result["warnings"])[:100]
+            folders = [*settings.excluded_paths, *sorted(source.skipped)[:20]]
+            notes += [f"PATH_EXCLUDED:{p}"[:200] for p in folders]
+            result["warnings"] = (notes + result["warnings"])[:100]
         return result
     except (SourceError, IndexerError) as error:
         LOG.warning("analysis_failed runId=%s code=%s", event["runId"], error.code)
         return failed_result(event["eventId"], error.code)
-    except (ValidationError, ValueError, KeyError, OSError) as error:
+    except Exception as error:  # noqa: BLE001 - an escape would redeliver the event and fail again, forever
         LOG.error("analysis_error runId=%s errorType=%s", event["runId"], type(error).__name__)
         return failed_result(event["eventId"], "ANALYSIS_ERROR")
     finally:
@@ -258,8 +266,14 @@ def _process(
     return "ack"
 
 
-def main():
+def configure_logging() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # httpx logs every URL at INFO, and GitHub's redirect to a private tarball has a token in it.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def main():
+    configure_logging()
     settings = Settings.from_env()
     traced = tracing.configure()
     metrics.serve(settings.metrics_port)
