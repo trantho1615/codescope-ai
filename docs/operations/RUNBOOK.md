@@ -7,6 +7,8 @@ export ENV=production P=codescope-production ENV_FILE=~/.codescope/prod.env   # 
 dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --env-file $ENV_FILE "$@"; }
 ```
 
+`dc` ở trên chỉ dùng để xem, `exec`, `start`/`stop`/`restart`. Đừng `dc up` với riêng `compose.yaml`: container sẽ được tạo lại với cấu hình mount từ thư mục checkout. Muốn tạo lại container thì chạy `scripts/deploy.sh` (nó thêm `compose.deploy.yaml`).
+
 ## Kiểm tra nhanh
 
 | Câu hỏi | Lệnh |
@@ -21,7 +23,7 @@ dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --e
 
 | Alert (Prometheus) | Ý nghĩa | Làm gì |
 |---|---|---|
-| BackendDown | backend không scrape được 2 phút | `dc logs --tail 200 backend`; thường do DB/broker; `dc up -d --wait` |
+| BackendDown | backend không scrape được 2 phút | `dc logs --tail 200 backend`; thường do DB/broker; `dc start rabbitmq postgres` rồi `dc restart backend worker` |
 | WorkerNotConsuming | không worker nào sẵn sàng | `dc logs worker`; worker tự thoát khi mất broker và được restart; kiểm tra RabbitMQ |
 | OutboxBacklog | > 20 event chưa publish trong 10 phút | xem `last_error`: `ConnectException` = broker sập; `GitHubException` = GitHub/credentials. Outbox tự retry, backoff tối đa 5 phút |
 | AnalysisFailureRateHigh | > 20% phân tích FAILED/DLQ | `error_code` của run: `INDEXER_TIMEOUT` (repo quá lớn, tăng `INDEXER_TIMEOUT_SECONDS`), `SOURCE_*` (GitHub/quyền) |
@@ -29,6 +31,13 @@ dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --e
 | Http5xxRate | backend trả 5xx | tìm `request_failed` trong log, lấy `errorType` + `correlationId` |
 
 Alertmanager chưa được triển khai: alert xem tại `http://127.0.0.1:${PROMETHEUS_PORT}/alerts`.
+
+## RabbitMQ/Prometheus thoát mã 127 sau khi khởi động lại máy
+
+- **Dấu hiệu:** `docker inspect <container> --format '{{.State.Error}}'` báo `not a directory: Are you trying to mount a directory onto a file`. Worker restart liên tục, backend `unhealthy`.
+- **Nguyên nhân (02/01/2027, production v0.1.4):** các bản tới v0.1.4 mount file cấu hình từ thư mục làm việc của runner trong WSL. Docker Desktop khởi động trước khi WSL sẵn sàng nên nguồn mount chưa tồn tại. Thư mục đó còn bị lần deploy kế tiếp của môi trường khác ghi đè.
+- **Khôi phục tạm trên bản cũ:** mở WSL, rồi `docker restart codescope-production-rabbitmq-1 codescope-production-prometheus-1 codescope-production-grafana-1`. Nếu vẫn lỗi mount thì chạy lại workflow Deploy cho SHA đang chạy.
+- **Sửa dứt điểm:** `compose.deploy.yaml` chép cấu hình vào trong container lúc tạo. CI chặn mọi bind mount từ host trong bản deploy, trừ Docker socket (`scripts/ci/check_deploy_mounts.py`).
 
 ## Xử lý DLQ
 
