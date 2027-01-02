@@ -1,0 +1,20 @@
+{
+  "id": "bil-service-method-added",
+  "description": "New abstract method on the service interface plus its implementation.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.port.BillingService#settled(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#settled(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "INTERFACE_METHOD_ADDED"
+    ]
+  }
+}

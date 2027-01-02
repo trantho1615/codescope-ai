@@ -3,4 +3,4 @@ providers:
   - name: codescope
     folder: CodeScope
     type: file
-    options: {path: /var/lib/grafana/dashboards}
+    options: {path: /etc/grafana/codescope-dashboards}

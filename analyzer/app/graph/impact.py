@@ -2,12 +2,18 @@
 
 Edges point caller -> callee. Impact walks edges backwards from changed symbols. "Potentially impacted"
 never means "broken": it means a resolved or possible dependency path exists within the depth bound.
+
+The bound counts calls. Going from an implementation to the supertype method it overrides is the same call
+seen through its declared type, so dispatch steps are free (ADR 0010).
 """
 
-from collections import defaultdict, deque
+import heapq
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 MAX_NAME_CANDIDATES = 3
+# JUnit runs these around every test of the class, without any call in the source.
+LIFECYCLE_ANNOTATIONS = {"BeforeEach", "BeforeAll", "AfterEach", "AfterAll"}
 
 
 @dataclass(frozen=True)
@@ -16,7 +22,7 @@ class Edge:
     target: str
     edge_type: str  # CALLS | DEPENDS_ON
     resolution: str  # RESOLVED | POSSIBLE
-    via: str  # call | type-level | field | override | name-arity
+    via: str  # call | type-level | field | override | name-arity | lifecycle
     detail: str | None = None  # field name for via=field
 
 
@@ -45,6 +51,35 @@ class CodeGraph:
         return bool(self.symbols.get(key, {}).get("isTest"))
 
 
+def _with_initialiser_callers(artifact: dict) -> list[dict]:
+    """Calls in field initialisers are indexed under the class. They run when an instance is created, so they
+    also belong to its explicit constructors and, for a test class, to every test method."""
+    runs_initialisers: dict[str, list[str]] = defaultdict(list)
+    for s in artifact["symbols"]:
+        if s["kind"] == "CONSTRUCTOR" or s["isTest"]:
+            runs_initialisers[s["key"].split("#", 1)[0]].append(s["key"])
+    extra = [
+        {**call, "caller": member}
+        for call in artifact["calls"]
+        if "#" not in call["caller"] and call["status"] == "RESOLVED"
+        for member in runs_initialisers.get(call["caller"], ())
+    ]
+    return artifact["calls"] + extra
+
+
+def _lifecycle_edges(artifact: dict) -> list[Edge]:
+    tests: dict[str, list[str]] = defaultdict(list)
+    for s in artifact["symbols"]:
+        if s["isTest"]:
+            tests[s["key"].split("#", 1)[0]].append(s["key"])
+    return [
+        Edge(test, s["key"], "CALLS", "RESOLVED", "lifecycle")
+        for s in artifact["symbols"]
+        if LIFECYCLE_ANNOTATIONS & set(s["annotations"]) and "#" in s["key"]
+        for test in tests.get(s["key"].split("#", 1)[0], ())
+    ]
+
+
 def _artifact_edges(artifact: dict) -> tuple[list[Edge], int, int]:
     symbols = {s["key"]: s for s in artifact["symbols"]}
     by_name: dict[tuple[str, int], list[str]] = defaultdict(list)
@@ -58,7 +93,7 @@ def _artifact_edges(artifact: dict) -> tuple[list[Edge], int, int]:
             classes_by_simple[s["key"].rsplit(".", 1)[-1]].append(s["key"])
     edges: list[Edge] = []
     ambiguous = unmatched = 0
-    for call in artifact["calls"]:
+    for call in _with_initialiser_callers(artifact):
         if call["status"] == "RESOLVED" and call.get("reason") == "FIELD_ACCESS":
             edges.append(
                 Edge(call["caller"], call["callee"], "DEPENDS_ON", "RESOLVED", "field", call["name"])
@@ -92,6 +127,7 @@ def _artifact_edges(artifact: dict) -> tuple[list[Edge], int, int]:
             if parent in symbols:
                 # Dynamic dispatch: a call to the supertype method may run this override.
                 edges.append(Edge(parent, s["key"], "CALLS", "POSSIBLE", "override"))
+    edges.extend(_lifecycle_edges(artifact))
     return edges, ambiguous, unmatched
 
 
@@ -117,7 +153,8 @@ def build_graph(head: dict, base: dict, deleted: set[str]) -> CodeGraph:
 
 @dataclass(frozen=True)
 class Reach:
-    depth: int
+    depth: int  # steps on the path, dispatch included
+    calls: int  # steps that consume the depth budget
     resolution: str
     origin: str
     parent: str | None
@@ -150,40 +187,48 @@ class ImpactResult:
 def reverse_impact(
     graph: CodeGraph,
     seeds: list[str],
-    max_depth: int = 3,
+    max_depth: int = 5,
     max_nodes: int = 2000,
     changed_fields: dict[str, set[str]] | None = None,
+    field_only: set[str] | None = None,
 ) -> ImpactResult:
-    """Field edges are followed only for the fields that changed in a seed class, so adding an unused field
-    does not mark every member that reads some other field of the class."""
+    """Cheapest path first: fewest calls, then fewest steps. Every node is settled once, which breaks cycles.
+
+    Field edges are followed only for the fields that changed in a seed class, so adding an unused field does
+    not mark every member that reads some other field of the class. When a class is known to differ in fields
+    only (``field_only``), type-level references to it (construction, record accessors) are not followed."""
     changed_fields = changed_fields or {}
     reached: dict[str, Reach] = {}
-    queue: deque[str] = deque()
+    queue: list[tuple[int, int, int, str, Reach]] = []
+    pushed = 0  # insertion order breaks ties, so the result is deterministic
     for seed in sorted(set(seeds)):
         if seed in graph.symbols:
-            reached[seed] = Reach(0, "RESOLVED", seed, None, None)
-            if not graph.is_test(seed):
-                queue.append(seed)
-    seed_keys = set(reached)
+            heapq.heappush(queue, (0, 0, pushed, seed, Reach(0, 0, "RESOLVED", seed, None, None)))
+            pushed += 1
+    seed_keys = {entry[3] for entry in queue}
     truncated = False
     while queue:
-        current = queue.popleft()
-        here = reached[current]
-        if here.depth >= max_depth:
+        _, _, _, current, here = heapq.heappop(queue)
+        if current in reached:
+            continue
+        if len(reached) >= max_nodes and current not in seed_keys:
+            truncated = True
+            break
+        reached[current] = here
+        if graph.is_test(current):
             continue
         for edge in sorted(graph.reverse.get(current, []), key=lambda e: (e.source, e.via)):
-            caller = edge.source
             if edge.via == "field" and edge.detail not in changed_fields.get(current, ()):
                 continue
-            if caller in reached:
-                continue  # first (shortest) path wins; also breaks cycles
-            if len(reached) >= max_nodes:
-                truncated = True
-                break
+            if edge.via == "type-level" and here.depth == 0 and current in (field_only or ()):
+                continue
+            calls = here.calls + (edge.via != "override")
+            if edge.source in reached or calls > max_depth:
+                continue
             resolution = "POSSIBLE" if "POSSIBLE" in (edge.resolution, here.resolution) else "RESOLVED"
-            reached[caller] = Reach(here.depth + 1, resolution, here.origin, current, edge)
-            if not graph.is_test(caller):
-                queue.append(caller)
+            reach = Reach(here.depth + 1, calls, resolution, here.origin, current, edge)
+            heapq.heappush(queue, (calls, reach.depth, pushed, edge.source, reach))
+            pushed += 1
     seeds_out = {k: v for k, v in reached.items() if k in seed_keys}
     tests = {k: v for k, v in reached.items() if graph.is_test(k)}
     impacted = {

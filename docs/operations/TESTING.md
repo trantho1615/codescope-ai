@@ -1,16 +1,16 @@
 # Kiểm thử
 
-## Tháp kiểm thử và số lượng (đo ngày 08–09/12/2026 trên máy phát triển Windows + Docker Desktop)
+## Tháp kiểm thử và số lượng (cập nhật 02/01/2027, đo trên máy phát triển Windows + Docker Desktop)
 
 | Tầng | Bộ | Số test | Lệnh |
 |---|---|---:|---|
-| Unit Java | `java-indexer` (key ổn định, overload, nested, endpoint, override, record, hash bỏ qua format, truy cập field + hash từng field, parse lỗi, giới hạn, tất định, CLI) | 13 | `mvn -B verify` |
+| Unit Java | `java-indexer` (key ổn định, overload, nested, endpoint, override, record, hash bỏ qua format, truy cập field + hash từng field, shape hash, method reference, parse lỗi, giới hạn, tất định, CLI) | 15 | `mvn -B verify` |
 | Unit Java | backend (HMAC, payload, allowlist, JWT GitHub App, Check Run kể cả số test đã chạy, contract validator đọc mẫu do Python sinh) | 18 | `mvn -B verify` |
 | Integration Java | PostgreSQL + RabbitMQ thật: khử trùng lặp đồng thời, supersede, rollback nguyên tử, broker sập rồi phục hồi, vòng đời start/result, event cũ, kết quả sai bị từ chối nguyên tử, test đã chạy lưu kèm baseline + digest, retry, IDOR, phân trang, feedback | 18 | `mvn -B verify -Pintegration` |
-| Unit + integration Python | diff, đồ thị/BFS, rule, điểm v2, LLM (HTTP giả lập), giải nén tarball độc hại, worker (ack/DLQ/retry), indexer jar thật trên fixture, event do Java publish; runner: parse surefire (XML độc hại/quá cỡ, tham số hoá, nested), cấu hình sandbox từng cờ, timeout, dọn dẹp, API token/413/422/429, client, so với base | 122 | `pytest` (coverage 91%, ngưỡng 80%) |
+| Unit + integration Python | diff, đồ thị/BFS, rule, điểm v2, LLM (HTTP giả lập), giải nén tarball độc hại, worker (ack/DLQ/retry), indexer jar thật trên fixture, event do Java publish; runner: parse surefire (XML độc hại/quá cỡ, tham số hoá, nested), cấu hình sandbox từng cờ, timeout, dọn dẹp, API token/413/422/429, client, so với base; prompt injection trong repo không lọt vào prompt và không đổi được báo cáo | 130 | `pytest` (coverage 91%, ngưỡng 80%) |
 | Sandbox thật | Docker thật + image `test-sandbox`: fixture PASS, không có mạng (mở socket ra ngoài phải lỗi), timeout bị kill + không sót container/volume | 3 | `RUNNER_DOCKER_TESTS=true pytest -m docker` |
 | Frontend | layout đồ thị, router, báo cáo run + feedback, thang điểm rủi ro và trạng thái run, kết quả test (badge, hồi quy, log thu gọn) | 15 | `npm test` |
-| Benchmark | 58 case có đáp án (14 `dev`, 44 `holdout`), 2 fixture, phương án A vs B | 58 case | `python benchmark/run_benchmark.py` |
+| Benchmark | 100 case có đáp án (14 `dev`, 44 `holdout`, 42 `holdout-2`), 3 fixture, phương án A vs B | 100 case | `python benchmark/run_benchmark.py` |
 | E2E | stack container thật: webhook ký → outbox → RabbitMQ → worker → indexer → báo cáo → UI; tắt broker giữa chừng | 29 check | `python scripts/smoke.py --broker-outage` |
 | E2E có runner | như trên, profile `runner` bật: `discount-body-change` làm hỏng `DiscountPolicyTest` → FAIL ở head, PASS ở base, `TEST_REGRESSION` mức `TEST_SUPPORTED`, có digest | 27 check | `RUNNER_ENABLED=true … python scripts/smoke.py` |
 | Bảo mật image | Trivy, lỗ hổng CRITICAL có bản vá (CI), HIGH/CRITICAL (quét hàng tuần) | 4 image | CI job `images-e2e`, `security.yml` |

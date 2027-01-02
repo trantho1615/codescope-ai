@@ -79,7 +79,7 @@ jobs:
         run: |
           python -m pip install ruff==0.17.5
           ruff check analyzer benchmark scripts
-          ruff format --check analyzer benchmark/run_benchmark.py benchmark/labeling scripts
+          ruff format --check analyzer benchmark/run_benchmark.py benchmark/measure_scale.py benchmark/labeling scripts
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -102,6 +102,12 @@ jobs:
           docker compose config --quiet
           docker compose --profile observability config --quiet
           docker compose --profile runner config --quiet
+          # A deployed container must not depend on files of the runner's checkout (only the Docker socket is host).
+          CFG_RABBITMQ_HASH=x CFG_PROMETHEUS_HASH=x CFG_GRAFANA_HASH=x CFG_RABBITMQ_PLUGINS=x CFG_PROMETHEUS=x \
+            CFG_PROMETHEUS_ALERTS=x CFG_GRAFANA_DATASOURCE=x CFG_GRAFANA_DASHBOARDS=x CFG_GRAFANA_OVERVIEW=x \
+            docker compose -f compose.yaml -f compose.deploy.yaml --profile observability --profile runner \
+            config --format json > /tmp/deploy-compose.json
+          python scripts/ci/check_deploy_mounts.py /tmp/deploy-compose.json
           for f in contracts/*.json contracts/examples/*.json; do python -m json.tool "$f" >/dev/null; done
 
   test-java:
@@ -187,12 +193,13 @@ jobs:
       - name: Benchmark labels match their hand-written model
         run: |
           python benchmark/labeling/inventory_labels.py
-          git diff --exit-code benchmark/cases/ || { echo "::error::Run python benchmark/labeling/inventory_labels.py and commit the cases"; exit 1; }
+          python benchmark/labeling/billing_labels.py
+          git diff --exit-code benchmark/cases/ || { echo "::error::Run the scripts in benchmark/labeling and commit the cases"; exit 1; }
       - name: Benchmark (writes the fixture manifest, fails on status/finding regressions)
         run: |
-          python benchmark/run_benchmark.py --out benchmark/results/ci.json | tee benchmark-output.txt
+          python benchmark/run_benchmark.py --jobs 4 --out benchmark/results/ci.json | tee benchmark-output.txt
           git diff --exit-code benchmark/manifest.json || { echo "::error::Run python benchmark/run_benchmark.py and commit benchmark/manifest.json"; exit 1; }
-          { echo '### Benchmark (baselines A vs B, depth 3: all, dev, holdout)'; echo '```'; head -16 benchmark-output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Benchmark (baselines A vs B, per split)'; echo '```'; head -24 benchmark-output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: pytest (unit + real indexer + Java-produced contract), coverage gate 80%
         working-directory: analyzer
         env:

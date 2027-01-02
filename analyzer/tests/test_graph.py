@@ -75,6 +75,44 @@ def test_overrides_make_interface_callers_possible_impact():
     assert impact.impacted[IFACE].edge.via == "override"
 
 
+def _layered():
+    """RepoImpl -> Repo (dispatch) <- SvcImpl -> Svc (dispatch) <- Ctl, then two more plain callers."""
+    repo, repo_impl = "p.Repo#find()", "p.RepoImpl#find()"
+    ctl, job, main = "p.Ctl#get()", "p.Job#run()", "p.Main#go()"
+    symbols = [sym(repo), sym(repo_impl, overrides=[repo]), sym(IFACE), sym(IMPL, overrides=[IFACE])]
+    symbols += [sym(ctl), sym(job), sym(main)]
+    return art(symbols, [call(IMPL, repo), call(ctl, IFACE), call(job, ctl), call(main, job)])
+
+
+def test_dispatch_steps_do_not_consume_the_depth_budget():
+    head = _layered()
+    impact = reverse_impact(build_graph(head, head, set()), ["p.RepoImpl#find()"], max_depth=3)
+    # Calls: SvcImpl->Repo (1), Ctl->Svc (2), Job->Ctl (3); Main->Job would be the fourth.
+    assert set(impact.impacted) == {"p.Repo#find()", IMPL, IFACE, "p.Ctl#get()", "p.Job#run()"}
+    assert impact.impacted["p.Job#run()"].calls == 3
+    assert impact.impacted["p.Job#run()"].depth == 5  # path length, used to lay the graph out
+    assert impact.path_to("p.Ctl#get()") == ["p.RepoImpl#find()", "p.Repo#find()", IMPL, IFACE, "p.Ctl#get()"]
+
+
+def test_cheapest_path_wins_even_when_a_direct_call_is_found_first():
+    # IFACE calls IMPL directly (1 call) and is also its supertype method (0 calls).
+    other, caller = "p.Aaa#x()", "p.Ctl#go()"
+    head = art(
+        [sym(IFACE), sym(IMPL, overrides=[other]), sym(other, overrides=[IFACE]), sym(caller)],
+        [call(IFACE, IMPL), call(caller, IFACE)],
+    )
+    impact = reverse_impact(build_graph(head, head, set()), [IMPL], max_depth=1)
+    assert impact.impacted[IFACE].calls == 0
+    assert caller in impact.impacted
+
+
+def test_dispatch_cycles_terminate():
+    # A decorator implements the interface and delegates to it.
+    deco = "p.Deco#run()"
+    head = art([sym(IFACE), sym(IMPL, overrides=[IFACE]), sym(deco, overrides=[IFACE])], [call(deco, IFACE)])
+    assert set(reverse_impact(build_graph(head, head, set()), [IMPL]).impacted) == {IFACE, deco}
+
+
 def test_unresolved_calls_become_possible_edges_only_when_unambiguous():
     target = "p.Repo#save(p.Order)"
     head = art([sym(A), sym(target)], [call(A, name="save", args=1), call(A, name="put", args=2)])
@@ -127,3 +165,59 @@ def test_field_edges_are_followed_only_for_changed_fields():
     assert set(reverse_impact(graph, ["p.Job"], changed_fields={"p.Job": {"stock"}}).impacted) == {run, ctor}
     # A class change that touches no field (e.g. a new interface) does not follow field edges at all.
     assert reverse_impact(graph, ["p.Job"]).impacted == {}
+
+
+def test_field_only_class_changes_do_not_follow_type_level_edges():
+    """Money.ZERO changed: code that merely constructs Money is not affected, readers of ZERO are."""
+    reader, maker = "p.Tax#none()", "p.Money#of(long)"
+    head = art(
+        [sym("p.Money", kind="CLASS"), sym(reader), sym(maker)],
+        [
+            call(reader, "p.Money", name="ZERO", reason="FIELD_ACCESS"),
+            call(maker, "p.Money", name="new Money", reason="TYPE_LEVEL"),
+        ],
+    )
+    graph = build_graph(head, head, set())
+    changed = {"p.Money": {"ZERO"}}
+    only_fields = reverse_impact(graph, ["p.Money"], changed_fields=changed, field_only={"p.Money"})
+    assert set(only_fields.impacted) == {reader}
+    assert set(reverse_impact(graph, ["p.Money"], changed_fields=changed).impacted) == {reader, maker}
+
+
+def test_diff_tells_field_only_changes_from_shape_changes():
+    def cls(field_value, shape, body):
+        return {**_cls({"TARGET": field_value}, body=body), "shapeHash": h(shape)}
+
+    base = art([cls("50", "class Job", "v1")])
+    assert diff_artifacts(base, art([cls("80", "class Job", "v2")])).field_only == {"p.Job"}
+    assert diff_artifacts(base, art([cls("80", "class Job extends X", "v2")])).field_only == set()
+    # An artifact without the hash cannot prove it, so the wider traversal is kept.
+    assert diff_artifacts(art([_cls({"T": "1"})]), art([_cls({"T": "2"}, body="v2")])).field_only == set()
+
+
+def test_field_initialisers_and_lifecycle_methods_belong_to_each_test():
+    owner, ctor, setup, helper = "p.ATest", "p.Svc#<init>()", "p.ATest#init()", "p.ATest#helper()"
+    setup_symbol = {**sym(setup, file=TEST_FILE), "annotations": ["BeforeEach"]}
+    head = art(
+        [
+            sym(owner, kind="CLASS", file=TEST_FILE),
+            sym(T, file=TEST_FILE, test=True),
+            setup_symbol,
+            sym(helper, file=TEST_FILE),
+            sym(ctor, kind="CONSTRUCTOR"),
+            sym(A),
+        ],
+        [call(owner, ctor), call(setup, A)],
+    )
+    graph = build_graph(head, head, set())
+    assert set(reverse_impact(graph, [ctor]).tests) == {T}
+    assert set(reverse_impact(graph, [A]).tests) == {T}
+
+
+def test_production_field_initialisers_belong_to_explicit_constructors():
+    owner, owner_ctor, user = "p.Job", "p.Job#<init>()", "p.Main#go()"
+    head = art(
+        [sym(owner, kind="CLASS"), sym(owner_ctor, kind="CONSTRUCTOR"), sym(A), sym(user)],
+        [call(owner, A), call(user, owner_ctor)],
+    )
+    assert user in reverse_impact(build_graph(head, head, set()), [A]).impacted

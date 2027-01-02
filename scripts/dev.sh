@@ -19,16 +19,16 @@ case "${1:-help}" in
   migrate)   docker compose up -d --wait postgres backend ;;
   lint)
     $PY -m ruff check analyzer benchmark scripts
-    $PY -m ruff format --check analyzer benchmark/run_benchmark.py scripts
+    $PY -m ruff format --check analyzer benchmark/run_benchmark.py benchmark/measure_scale.py benchmark/labeling scripts
     (cd frontend && npm run lint && npm run typecheck) ;;
   test)
     docker compose up -d --wait postgres rabbitmq
     test_broker
     mvn -B verify -Pintegration
-    $PY benchmark/run_benchmark.py
+    $PY benchmark/run_benchmark.py --jobs 4
     (cd analyzer && CONTRACT_INTEGRATION=true ../$PY -m pytest -q --cov=app --cov-fail-under=80)
     (cd frontend && npm test) ;;
-  benchmark) $PY benchmark/run_benchmark.py ;;
+  benchmark) $PY benchmark/run_benchmark.py --jobs 4 ;;
   demo)      $PY scripts/demo.py "${2:-discount-body-change}" ;;
   smoke)     $PY scripts/smoke.py "${@:2}" ;;
   *) echo 'Usage: bash scripts/dev.sh dev-up|dev-down|observability|migrate|lint|test|benchmark|demo [case]|smoke [--broker-outage]' >&2; exit 2 ;;

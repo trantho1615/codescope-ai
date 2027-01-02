@@ -13,7 +13,7 @@ flowchart LR
   W -->|start: QUEUED->RUNNING, nhận nguồn| BE
   W -->|tarball theo SHA hoặc fixture| SRC[Snapshot base + head]
   W -->|subprocess, timeout| IDX[java-indexer CLI<br/>JavaParser + Symbol Solver]
-  IDX --> DIFF[Diff theo bodyHash] --> GRAPH[Đồ thị + BFS ngược depth 3]
+  IDX --> DIFF[Diff theo bodyHash] --> GRAPH[Đồ thị + duyệt ngược 5 lời gọi]
   GRAPH --> RULES[Quy tắc xác định + heuristic-v2]
   W -.RUNNER_ENABLED + allowlist.-> TR[test-runner]
   TR -->|Engine API qua socket-proxy| SB[Sandbox không mạng<br/>mvn -o test]
@@ -69,7 +69,7 @@ Flyway `V1` (6 bảng Phase 1) và `V2` (kết quả phân tích): `code_changes
 
 ## Thuật toán phân tích (tóm tắt)
 
-1. Index base và head (ADR 0003). 2. Diff theo `bodyHash` → ADD/MODIFY/DELETE; file parse lỗi → UNPARSED. 3. Đồ thị: cạnh `CALLS` (phân giải), `DEPENDS_ON` (mức kiểu), `POSSIBLE` (override, khớp tên+số tham số ≤ 3 ứng viên). 4. BFS ngược từ symbol đổi, depth 3, tối đa 2 000 node, chống chu trình. 5. Rule: `PUBLIC_API_SIGNATURE_CHANGED`, `INTERFACE_METHOD_ADDED`, `ENTRYPOINT_IMPACTED`, `WIDE_IMPACT`, `NO_RELATED_TESTS_DISCOVERED`, `UNPARSED_FILES`, `UNRESOLVED_REFERENCES`. 6. Điểm heuristic-v1 (ADR 0004). 7. LLM tùy chọn (ADR 0007).
+1. Index base và head (ADR 0003). 2. Diff theo `bodyHash` → ADD/MODIFY/DELETE; file parse lỗi → UNPARSED. 3. Đồ thị: cạnh `CALLS` (phân giải), `DEPENDS_ON` (mức kiểu), `POSSIBLE` (override, khớp tên+số tham số ≤ 3 ứng viên). 4. Duyệt ngược từ symbol đổi, tối đa 5 lời gọi (bước dispatch qua interface miễn phí, ADR 0010) và 2 000 node, chống chu trình. 5. Rule: `PUBLIC_API_SIGNATURE_CHANGED`, `INTERFACE_METHOD_ADDED`, `ENTRYPOINT_IMPACTED`, `WIDE_IMPACT`, `NO_RELATED_TESTS_DISCOVERED`, `UNPARSED_FILES`, `UNRESOLVED_REFERENCES`. 6. Điểm heuristic-v2 (ADR 0004). 7. LLM tùy chọn (ADR 0007).
 
 ## Triển khai
 

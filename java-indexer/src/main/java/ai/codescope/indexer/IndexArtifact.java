@@ -14,7 +14,7 @@ public record IndexArtifact(int schemaVersion, String indexerVersion, boolean co
     public record Symbol(String key, String kind, String file, int startLine, int endLine, String signature,
                          String visibility, String bodyHash, boolean isTest, boolean keyResolved,
                          List<String> annotations, List<String> overrides, Entrypoint entrypoint,
-                         List<Field> fields) {}
+                         List<Field> fields, String shapeHash) {}
 
     /** A field or enum constant of a class; the hash covers its declaration and initializer. */
     public record Field(String name, String hash) {}

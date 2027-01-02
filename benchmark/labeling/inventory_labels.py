@@ -8,10 +8,8 @@ depth limit and indexer gaps are therefore measured, not hidden.
 Run it after editing the model or a case: python benchmark/labeling/inventory_labels.py
 """
 
-import json
-from pathlib import Path
+from common import Model, write_cases
 
-CASES = Path(__file__).resolve().parents[1] / "cases"
 BASE = "repos/inventory-service/base"
 P = "com.acme.inventory."
 
@@ -450,48 +448,5 @@ CASE_SPECS = {
 DELETED = {"inv-unused-file-deleted": ["src/main/java/com/acme/inventory/report/StockReport.java"]}
 
 
-def label(changed: list[str], extra_seeds: list[str], extra_edges: dict) -> dict:
-    edges = {caller: list(callees) for caller, callees in EDGES.items()}
-    for caller, callees in extra_edges.items():
-        edges.setdefault(caller, []).extend(callees)
-    callers: dict[str, set[str]] = {}
-    for caller, callees in edges.items():
-        for callee in callees:
-            callers.setdefault(callee, set()).add(caller)
-    reached, stack = set(), list(changed) + list(extra_seeds)
-    while stack:
-        current = stack.pop()
-        for caller in callers.get(current, ()):
-            if caller not in reached:
-                reached.add(caller)
-                stack.append(caller)
-    seeds = set(changed)
-    impacted = {s for s in reached | set(extra_seeds) if s not in seeds and s not in TESTS}
-    tests = {s for s in reached | seeds if s in TESTS}
-    entry = {s for s in impacted | seeds if s in ENTRYPOINTS}
-    return {
-        "changed": sorted(K[s] for s in changed),
-        "impacted": sorted(K[s] for s in impacted),
-        "entrypoints": sorted(K[s] for s in entry),
-        "tests": sorted(K[s] for s in tests),
-    }
-
-
-def main() -> None:
-    for case_id, (description, changed, extra_seeds, extra_edges, status, findings) in CASE_SPECS.items():
-        case = {
-            "id": case_id,
-            "description": description,
-            "base": BASE,
-            "split": "holdout",
-            "deleted": DELETED.get(case_id, []),
-            "expected": {**label(changed, extra_seeds, extra_edges), "status": status, "findings": findings},
-        }
-        path = CASES / case_id / "case.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {len(CASE_SPECS)} cases")
-
-
 if __name__ == "__main__":
-    main()
+    write_cases(Model(BASE, "holdout", K, TESTS, ENTRYPOINTS, EDGES, DELETED), CASE_SPECS)

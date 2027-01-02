@@ -56,6 +56,11 @@
           "annotations": {"type": "array", "maxItems": 50, "items": {"type": "string", "maxLength": 200}},
           "overrides": {"type": "array", "maxItems": 50, "items": {"$ref": "#/$defs/symbolKey"}},
           "entrypoint": {"$ref": "#/$defs/entrypoint"},
+          "shapeHash": {
+            "description": "CLASS symbols only (indexer 0.4.0+): SHA-256 of header, annotations, record components and enum constant names, without fields.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "fields": {
             "description": "CLASS symbols only (indexer 0.3.0+): fields and enum constants, each with a SHA-256 of its own declaration.",
             "type": "array",

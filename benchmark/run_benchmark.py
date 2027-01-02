@@ -16,6 +16,7 @@ import statistics
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +68,7 @@ def predictions_b(result: dict) -> dict:
         for k, n in nodes.items()
         if n["metadata"]["changeType"] is None
         and n["nodeType"] in ("METHOD", "ENTRYPOINT", "CLASS")
-        and not n["filePath"].startswith("src/test/")
+        and "src/test/" not in n["filePath"]
     )
     entry = sorted(k for k, n in nodes.items() if n["nodeType"] == "ENTRYPOINT")
     tests = sorted(t["testIdentifier"] for t in result["tests"])
@@ -135,6 +136,9 @@ def main() -> int:
         default=AnalysisLimits().max_depth,
         help="impact depth bound; the shipped default is used unless overridden (sensitivity runs only)",
     )
+    parser.add_argument(
+        "--jobs", type=int, default=1, help="cases in parallel; latency is only comparable with 1"
+    )
     args = parser.parse_args()
     all_cases = load_cases()
     write_manifest(all_cases)
@@ -150,7 +154,9 @@ def main() -> int:
                 base_dir, work / f"{name.split('/')[1]}-base.json", jar=Path(args.jar), java=args.java
             )
             bases[name] = (base_dir, artifact)
-        for case_dir, case in all_cases:
+
+        def analyse(item: tuple[Path, dict]) -> tuple[dict, dict, float]:
+            case_dir, case = item
             base_dir, base = bases[case["base"]]
             head_dir = work / case["id"]
             shutil.copytree(base_dir, head_dir)
@@ -160,7 +166,12 @@ def main() -> int:
             result = analyze_artifacts(
                 base, head, event_id="00000000-0000-4000-8000-000000000000", limits=limits
             )
-            latencies.append((time.monotonic() - started) * 1000)
+            return head, result, (time.monotonic() - started) * 1000
+
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            analysed = list(pool.map(analyse, all_cases))
+        for (_, case), (head, result, latency) in zip(all_cases, analysed, strict=True):
+            latencies.append(latency)
             expected = case["expected"]
             b, a = predictions_b(result), predictions_a(result, head)
             row_b = {m: score(expected[m], b[m]) for m in METRICS}
@@ -191,9 +202,9 @@ def main() -> int:
             "cases": len(cases),
             "bySplit": {s: sum(c["split"] == s for c in cases) for s in splits},
             "fixtures": sorted({c["fixture"] for c in cases}),
-            "labelledBy": "hand-written; inventory-service from benchmark/labeling/inventory_labels.py",
+            "labelledBy": "hand-written; inventory-service and billing-service from benchmark/labeling/",
         },
-        "config": {"maxDepth": limits.max_depth},
+        "config": {"maxDepth": limits.max_depth, "jobs": args.jobs},
         "baselines": {"A": totals(rows_a), "B": totals(rows_b), "C": "not run (LLM disabled)"},
         "bySplit": {
             s: {

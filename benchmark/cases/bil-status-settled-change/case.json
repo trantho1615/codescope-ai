@@ -1,0 +1,26 @@
+{
+  "id": "bil-status-settled-change",
+  "description": "Enum method called in a stream lambda.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.model.InvoiceStatus#isSettled()"
+    ],
+    "impacted": [
+      "com.acme.billing.port.InvoiceStore#unsettled()",
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.store.InMemoryInvoiceStore#unsettled()",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

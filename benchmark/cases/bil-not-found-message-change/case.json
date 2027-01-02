@@ -1,0 +1,35 @@
+{
+  "id": "bil-not-found-message-change",
+  "description": "Exception constructed in a lambda.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.error.NotFoundException#<init>(java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#find(java.lang.String)",
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.BillingService#total(java.lang.String)",
+      "com.acme.billing.port.Store#require(K)",
+      "com.acme.billing.service.DefaultBillingService#find(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

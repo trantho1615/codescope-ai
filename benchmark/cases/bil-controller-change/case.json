@@ -1,0 +1,21 @@
+{
+  "id": "bil-controller-change",
+  "description": "Endpoint body; no test reaches it.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "impacted": [],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "tests": [],
+    "status": "COMPLETED",
+    "findings": [
+      "NO_RELATED_TESTS_DISCOVERED"
+    ]
+  }
+}

@@ -50,6 +50,18 @@ Cập nhật 01/01/2027: thêm runner chạy test cô lập (ADR 0009, đặc t�
 - **Sửa fixture:** pom của fixture trước đây không build được (thiếu JUnit, spring-web, micrometer), nên đã bổ sung. Nhãn và số liệu benchmark không đổi.
 - **Chưa chạy:** CI/CD trên GitHub với runner, và bật runner ở môi trường development/production (cần biến `RUNNER_ENABLED`, secret `RUNNER_TOKEN`).
 
+Cập nhật 02/01/2027: độ sâu tác động (ADR 0010), holdout mới và sửa lỗi triển khai.
+- **Impact recall (đặc tả §9.2, §15):** thêm fixture `billing-service` (3 module Maven, DI kiểu Spring) và 42 case `holdout-2` gán nhãn trước. Lần chạy sạch đầu tiên đạt impact 0.81, endpoint 0.62, test 0.76, tức **chưa đạt** mục tiêu 0.85/0.80. Sau khi sửa 4 lỗi tìm được, cả 100 case đều đúng, nhưng trên dữ liệu đã thấy. Xem `benchmark-report.md`.
+- **Độ trễ PR nhỏ (§9.3):** trung vị 71.4 s, lâu nhất 72.1 s (3 lần chạy) trên repo 52.560 dòng, 10 file đổi.
+- **Prompt injection (§9.1):** thêm test với mã nguồn chứa chỉ dẫn độc hại trong comment, chuỗi, annotation và thân method. Không đoạn nào vào prompt; model có "nghe lời" cũng không đổi được điểm, trạng thái hay finding tĩnh.
+- **Lỗi production phát hiện 02/01/2027:** RabbitMQ và Prometheus của v0.1.4 thoát mã 127 sau khi máy khởi động lại, vì cấu hình được mount từ thư mục checkout của runner trong WSL. Đã sửa bằng `compose.deploy.yaml` và một kiểm tra trong CI. Bản sửa **chưa lên production**; cách khôi phục tạm nằm trong RUNBOOK.
+- **Backup trước deploy production** có thể bị bỏ qua âm thầm do `grep -q` với `pipefail`. Đã sửa.
+- **Lệnh đã chạy (Windows 11 + Docker Desktop):**
+  - `scripts/dev.ps1 test`: 15 indexer, 18 unit, 18 integration; pytest 130 pass, 3 skip (test Docker, chạy trong CI), coverage 91%; vitest 15; benchmark 100/100 đúng trạng thái và rule.
+  - ruff, eslint, tsc, actionlint sạch; shellcheck `deploy.sh` sạch (3 cảnh báo cũ đã hết).
+  - E2E trên project compose tạm, DB mới, dùng đúng `compose.deploy.yaml`, bật runner: smoke 27/27. Sau đó restart RabbitMQ, Prometheus, Grafana: cả ba và worker tự hồi phục, đủ 6 alert rule và dashboard.
+- **Chưa chạy:** `deploy.sh` trên GitHub với cấu hình mới; rollback về bản cũ bằng cấu hình mới.
+
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
 - `/actuator/health` cũ luôn trả `UP` dù DB/broker chết → thay bằng Actuator liveness/readiness thật (DB + RabbitMQ), Prometheus metrics, healthcheck cho mọi container.
@@ -70,4 +82,5 @@ Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (�
 
 1. Push lên GitHub theo `CI-CD.md` để có lần chạy CI/CD thật, chụp bằng chứng.
 2. Tạo GitHub App thử nghiệm với một repo fixture riêng, bật `SOURCE_MODE=github` + `CHECKS_ENABLED=true` ở môi trường development.
-3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: fixture multi-module Maven + Spring DI, repo thật; thử bỏ tính bước dispatch vào độ sâu và đo trên holdout mới. (Cạnh đọc field: xong, 31/12.)
+3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: repo thật do người khác viết, gán nhãn độc lập. (Cạnh đọc field: xong, 31/12. Multi-module + Spring DI, dispatch miễn phí, holdout mới: xong, 02/01/2027.)
+4. Distributed tracing (đặc tả P1-6): hiện mới có correlation ID xuyên suốt log và metrics, chưa có trace. Cần ADR vì thêm dịch vụ mới.

@@ -1,18 +1,21 @@
 {
   "dataset": {
-    "cases": 58,
+    "cases": 100,
     "bySplit": {
       "dev": 14,
-      "holdout": 44
+      "holdout": 44,
+      "holdout-2": 42
     },
     "fixtures": [
+      "billing-service",
       "inventory-service",
       "orders-service"
     ],
-    "labelledBy": "hand-written; inventory-service from benchmark/labeling/inventory_labels.py"
+    "labelledBy": "hand-written; inventory-service and billing-service from benchmark/labeling/"
   },
   "config": {
-    "maxDepth": 3
+    "maxDepth": 5,
+    "jobs": 1
   },
   "baselines": {
     "A": {
@@ -20,7 +23,7 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 74,
+        "tp": 123,
         "fp": 0,
         "fn": 0
       },
@@ -30,23 +33,23 @@
         "f1": 0.0,
         "tp": 0,
         "fp": 0,
-        "fn": 139
+        "fn": 348
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.106,
-        "f1": 0.192,
-        "tp": 5,
+        "recall": 0.069,
+        "f1": 0.128,
+        "tp": 7,
         "fp": 0,
-        "fn": 42
+        "fn": 95
       },
       "tests": {
-        "precision": 0.765,
-        "recall": 0.394,
-        "f1": 0.52,
-        "tp": 26,
-        "fp": 8,
-        "fn": 40
+        "precision": 0.69,
+        "recall": 0.32,
+        "f1": 0.437,
+        "tp": 40,
+        "fp": 18,
+        "fn": 85
       }
     },
     "B": {
@@ -54,33 +57,33 @@
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "tp": 74,
+        "tp": 123,
         "fp": 0,
         "fn": 0
       },
       "impacted": {
         "precision": 1.0,
-        "recall": 0.82,
-        "f1": 0.901,
-        "tp": 114,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 348,
         "fp": 0,
-        "fn": 25
+        "fn": 0
       },
       "entrypoints": {
         "precision": 1.0,
-        "recall": 0.66,
-        "f1": 0.795,
-        "tp": 31,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 102,
         "fp": 0,
-        "fn": 16
+        "fn": 0
       },
       "tests": {
         "precision": 1.0,
-        "recall": 0.909,
-        "f1": 0.952,
-        "tp": 60,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 125,
         "fp": 0,
-        "fn": 6
+        "fn": 0
       }
     },
     "C": "not run (LLM disabled)"
@@ -132,27 +135,27 @@
         },
         "impacted": {
           "precision": 1.0,
-          "recall": 0.889,
-          "f1": 0.941,
-          "tp": 24,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 27,
           "fp": 0,
-          "fn": 3
+          "fn": 0
         },
         "entrypoints": {
           "precision": 1.0,
-          "recall": 0.778,
-          "f1": 0.875,
-          "tp": 7,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 9,
           "fp": 0,
-          "fn": 2
+          "fn": 0
         },
         "tests": {
           "precision": 1.0,
-          "recall": 0.929,
-          "f1": 0.963,
-          "tp": 13,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 14,
           "fp": 0,
-          "fn": 1
+          "fn": 0
         }
       }
     },
@@ -202,37 +205,3587 @@
         },
         "impacted": {
           "precision": 1.0,
-          "recall": 0.804,
-          "f1": 0.891,
-          "tp": 90,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 112,
           "fp": 0,
-          "fn": 22
+          "fn": 0
         },
         "entrypoints": {
           "precision": 1.0,
-          "recall": 0.632,
-          "f1": 0.774,
-          "tp": 24,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 38,
           "fp": 0,
-          "fn": 14
+          "fn": 0
         },
         "tests": {
           "precision": 1.0,
-          "recall": 0.904,
-          "f1": 0.949,
-          "tp": 47,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 52,
           "fp": 0,
-          "fn": 5
+          "fn": 0
+        }
+      }
+    },
+    "holdout-2": {
+      "A": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 49,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 209
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 0.036,
+          "f1": 0.07,
+          "tp": 2,
+          "fp": 0,
+          "fn": 53
+        },
+        "tests": {
+          "precision": 0.583,
+          "recall": 0.237,
+          "f1": 0.337,
+          "tp": 14,
+          "fp": 10,
+          "fn": 45
+        }
+      },
+      "B": {
+        "changed": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 49,
+          "fp": 0,
+          "fn": 0
+        },
+        "impacted": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 209,
+          "fp": 0,
+          "fn": 0
+        },
+        "entrypoints": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 55,
+          "fp": 0,
+          "fn": 0
+        },
+        "tests": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 59,
+          "fp": 0,
+          "fn": 0
         }
       }
     }
   },
   "latencyMs": {
-    "p50": 1061,
-    "p95": 1248,
+    "p50": 2309,
+    "p95": 3245,
     "note": "head index + analysis per case, local machine, JVM start included"
   },
   "cases": [
+    {
+      "id": "bil-card-reference-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 38,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.billing.payment.CardGateway#charge(java.lang.String,com.acme.billing.model.Money)",
+            "com.acme.billing.payment.RetryingGateway#charge(java.lang.String,com.acme.billing.model.Money)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.PaymentGateway#charge(java.lang.String,com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.payment.RetryingGatewayTest#retriesOnce()",
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-charge-signature-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "INTERFACE_METHOD_ADDED",
+        "PUBLIC_API_SIGNATURE_CHANGED"
+      ],
+      "risk": 57,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-config-wiring-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 30,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-controller-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-due-date-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.billing.notify.MessageTemplates#reminder(com.acme.billing.model.Invoice)",
+            "com.acme.billing.service.ReminderJob#isLate(com.acme.billing.model.Invoice,java.time.LocalDate)",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-formatting-only",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-grace-constant-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 21,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.service.ReminderJob#isLate(com.acme.billing.model.Invoice,java.time.LocalDate)",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-invoice-id-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 54,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "missed": [
+            "com.acme.billing.notify.MessageTemplates#receipt(com.acme.billing.model.Invoice,java.lang.String)",
+            "com.acme.billing.notify.MessageTemplates#reminder(com.acme.billing.model.Invoice)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.Store#put(T)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.store.InMemoryInvoiceStore#put(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceView#from(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-is-late-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-line-total-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 47,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.model.Invoice#subtotal()",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-mark-paid-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-new-endpoint",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 16,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-new-policy-added",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 55,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 12,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 12,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#appliesTo(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.RateTaxPolicy#basisPoints()",
+            "com.acme.billing.tax.RateTaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-not-found-message-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 53,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "missed": [
+            "com.acme.billing.port.BillingService#find(java.lang.String)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.Store#require(K)",
+            "com.acme.billing.service.DefaultBillingService#find(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-parse-error",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "PARTIAL",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "UNPARSED_FILES"
+      ],
+      "risk": 10,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-percent-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 48,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.RateTaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": [
+            "com.acme.billing.model.MoneyTest#addsAmounts()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-plus-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 47,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.model.Invoice#subtotal()",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": [
+            "com.acme.billing.model.MoneyTest#appliesRate()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-pom-only-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-rate-hook-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 50,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.RateTaxPolicy#basisPoints()",
+            "com.acme.billing.tax.RateTaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-receipt-text-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-reduced-applies-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 47,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#appliesTo(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-reduced-region-constant",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#appliesTo(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.ReducedTaxPolicy#appliesTo(java.lang.String)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-reminder-text-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-require-default-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 51,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.port.BillingService#find(java.lang.String)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#find(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-retry-constructor-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 16,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.BillingConfig#paymentGateway()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-retry-loop-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.PaymentGateway#charge(java.lang.String,com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-sent-accessor-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 14,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-service-constructor-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 14,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-service-method-added",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "INTERFACE_METHOD_ADDED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 32,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-signature-line-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 44,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "missed": [
+            "com.acme.billing.notify.EmailNotifier#send(java.lang.String,java.lang.String)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.Notifier#send(java.lang.String,java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.notify.EmailNotifierTest#signsMessages()",
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-status-settled-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.billing.port.InvoiceStore#unsettled()",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.store.InMemoryInvoiceStore#unsettled()",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-store-lookup-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 54,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11,
+          "missed": [
+            "com.acme.billing.port.BillingService#find(java.lang.String)",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.Store#byKey(K)",
+            "com.acme.billing.port.Store#require(K)",
+            "com.acme.billing.service.DefaultBillingService#find(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-store-put-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.Store#put(T)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-store-unsettled-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 33,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "missed": [
+            "com.acme.billing.port.InvoiceStore#unsettled()",
+            "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.ReminderController#run()"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-subtotal-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 45,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-tax-selection-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 44,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-tax-template-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 47,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.port.TaxPolicy#taxOn(com.acme.billing.model.Money)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-test-only-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [],
+      "risk": 0,
+      "level": "LOW",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-times-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
+      ],
+      "risk": 48,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 10,
+          "missed": [
+            "com.acme.billing.model.Invoice#subtotal()",
+            "com.acme.billing.model.InvoiceLine#total()",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": [
+            "com.acme.billing.model.MoneyTest#addsAmounts()",
+            "com.acme.billing.model.MoneyTest#appliesRate()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-total-of-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 42,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "missed": [
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "missed": [],
+          "extra": [
+            "com.acme.billing.service.DefaultBillingServiceTest#unknownInvoiceIsReported()"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bil-view-mapping-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED",
+        "NO_RELATED_TESTS_DISCOVERED"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#show(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      }
+    },
+    {
+      "id": "bil-zero-constant-change",
+      "split": "holdout-2",
+      "fixture": "billing-service",
+      "status": "COMPLETED",
+      "statusOk": true,
+      "expectedFindingsPresent": true,
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 34,
+      "level": "MEDIUM",
+      "B": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "tests": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        }
+      },
+      "A": {
+        "changed": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "missed": [],
+          "extra": []
+        },
+        "impacted": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "missed": [
+            "com.acme.billing.model.Invoice#subtotal()",
+            "com.acme.billing.port.BillingService#pay(java.lang.String)",
+            "com.acme.billing.port.BillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+            "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)",
+            "com.acme.billing.tax.TaxPolicies#taxFor(com.acme.billing.model.Invoice)",
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "entrypoints": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+            "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+          ],
+          "extra": []
+        },
+        "tests": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 2,
+          "missed": [
+            "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+            "com.acme.billing.tax.TaxPoliciesTest#picksPolicyByRegion()"
+          ],
+          "extra": [
+            "com.acme.billing.model.MoneyTest#addsAmounts()",
+            "com.acme.billing.model.MoneyTest#appliesRate()"
+          ]
+        }
+      }
+    },
     {
       "id": "controller-change",
       "split": "dev",
@@ -1220,9 +4773,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 22,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 44,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -1232,23 +4787,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 5,
+          "tp": 7,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#available(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#available(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -1910,7 +5459,7 @@
         "ENTRYPOINT_IMPACTED",
         "WIDE_IMPACT"
       ],
-      "risk": 50,
+      "risk": 54,
       "level": "MEDIUM",
       "B": {
         "changed": {
@@ -1921,21 +5470,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 11,
+          "tp": 12,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 2,
+          "tp": 3,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -2237,9 +5782,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 19,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -2249,31 +5796,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 3,
+          "tp": 5,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
-            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },
@@ -2326,9 +5866,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 20,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 45,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -2338,34 +5880,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 4,
+          "tp": 8,
           "fp": 0,
-          "fn": 4,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
-            "com.acme.inventory.service.InventoryService#release(java.lang.String)",
-            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },
@@ -2421,9 +5953,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 22,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 44,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -2433,23 +5967,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 5,
+          "tp": 7,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -3066,9 +6594,9 @@
       "statusOk": true,
       "expectedFindingsPresent": true,
       "rules": [
-        "NO_RELATED_TESTS_DISCOVERED"
+        "ENTRYPOINT_IMPACTED"
       ],
-      "risk": 35,
+      "risk": 38,
       "level": "MEDIUM",
       "B": {
         "changed": {
@@ -3079,33 +6607,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 3,
+          "tp": 6,
           "fp": 0,
-          "fn": 3,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
-            "com.acme.inventory.service.DefaultInventoryService#reserve(java.lang.String,int,boolean)",
-            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.policy.StandardPolicyTest#keepsSafetyStock()",
-            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },
@@ -3162,7 +6681,7 @@
       "rules": [
         "ENTRYPOINT_IMPACTED"
       ],
-      "risk": 36,
+      "risk": 42,
       "level": "MEDIUM",
       "B": {
         "changed": {
@@ -3173,21 +6692,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 5,
+          "tp": 6,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -3320,9 +6835,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 20,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 44,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -3332,24 +6849,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 4,
+          "tp": 7,
           "fp": 0,
-          "fn": 3,
-          "missed": [
-            "com.acme.inventory.api.AdminController#restock()",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
-            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 2,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.AdminController#restock()",
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -3412,9 +6922,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 19,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -3424,31 +6936,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 3,
+          "tp": 5,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)",
-            "com.acme.inventory.service.InventoryService#reserve(java.lang.String,int,boolean)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#reserve(java.lang.String,com.acme.inventory.api.StockController.ReserveRequest)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.service.DefaultInventoryServiceTest#reservesWithinLimit()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },
@@ -3880,9 +7385,10 @@
       "statusOk": true,
       "expectedFindingsPresent": true,
       "rules": [
-        "ENTRYPOINT_IMPACTED"
+        "ENTRYPOINT_IMPACTED",
+        "WIDE_IMPACT"
       ],
-      "risk": 48,
+      "risk": 56,
       "level": "MEDIUM",
       "B": {
         "changed": {
@@ -3893,22 +7399,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 9,
+          "tp": 11,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)",
-            "com.acme.inventory.service.InventoryService#release(java.lang.String)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 2,
+          "tp": 3,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.inventory.api.StockController#release(java.lang.String)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
@@ -4049,9 +7550,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 19,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 36,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -4061,31 +7564,24 @@
           "extra": []
         },
         "impacted": {
-          "tp": 3,
+          "tp": 5,
           "fp": 0,
-          "fn": 2,
-          "missed": [
-            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)",
-            "com.acme.orders.service.OrderService#place(java.lang.String,java.util.List)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.orders.service.DefaultOrderServiceTest#placesOrder()"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         }
       },
@@ -4447,9 +7943,11 @@
       "status": "COMPLETED",
       "statusOk": true,
       "expectedFindingsPresent": true,
-      "rules": [],
-      "risk": 19,
-      "level": "LOW",
+      "rules": [
+        "ENTRYPOINT_IMPACTED"
+      ],
+      "risk": 35,
+      "level": "MEDIUM",
       "B": {
         "changed": {
           "tp": 1,
@@ -4459,21 +7957,17 @@
           "extra": []
         },
         "impacted": {
-          "tp": 3,
+          "tp": 4,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "entrypoints": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "missed": [
-            "com.acme.orders.api.OrderController#create(com.acme.orders.api.OrderController.CreateOrder)"
-          ],
+          "fn": 0,
+          "missed": [],
           "extra": []
         },
         "tests": {

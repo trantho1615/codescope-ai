@@ -1,0 +1,24 @@
+{
+  "id": "bil-reminder-text-change",
+  "description": "Static template used by the reminder job.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.notify.MessageTemplates#reminder(com.acme.billing.model.Invoice)"
+    ],
+    "impacted": [
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

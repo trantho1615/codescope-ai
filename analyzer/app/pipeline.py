@@ -14,7 +14,7 @@ from app.llm.base import LlmProvider
 from app.risk import rules
 from app.risk.scoring import ScoreInputs, score
 
-ANALYSIS_VERSION = "codescope-analysis-0.4.0"
+ANALYSIS_VERSION = "codescope-analysis-0.5.0"
 __all__ = ["ANALYSIS_VERSION", "SKIP_REASON", "analyze_artifacts", "analyze_snapshots", "failed_result"]
 
 
@@ -122,7 +122,9 @@ def analyze_artifacts(
     deleted = {c.key for c in diff.changes if c.change_type == "DELETE"}
     graph = build_graph(head, base, deleted)
     seeds = [c.key for c in diff.changes]
-    impact = reverse_impact(graph, seeds, limits.max_depth, limits.max_impacted_nodes, diff.changed_fields)
+    impact = reverse_impact(
+        graph, seeds, limits.max_depth, limits.max_impacted_nodes, diff.changed_fields, diff.field_only
+    )
     production_seeds = [c.key for c in diff.production_changes() if c.kind != "CLASS"]
     coverage = rules.tests_by_seed(graph, production_seeds, limits.max_depth)
 

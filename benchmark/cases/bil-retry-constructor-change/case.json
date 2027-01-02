@@ -1,0 +1,21 @@
+{
+  "id": "bil-retry-constructor-change",
+  "description": "Decorator constructor, called by a @Bean method.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.payment.RetryingGateway#<init>(com.acme.billing.port.PaymentGateway)"
+    ],
+    "impacted": [
+      "com.acme.billing.web.BillingConfig#paymentGateway()"
+    ],
+    "entrypoints": [],
+    "tests": [
+      "com.acme.billing.payment.RetryingGatewayTest#retriesOnce()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

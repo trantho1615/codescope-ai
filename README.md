@@ -45,24 +45,24 @@ docker compose --profile runner up -d --wait
 
 ## Benchmark
 
-58 hand-labelled cases on two owned Java fixtures. The 14 `dev` cases (`orders-service`) were used to fix
-bugs earlier; the 44 `holdout` cases (`inventory-service`: abstract template method, interface dispatch,
-lambdas, method references, enums, records, constants, deletions and renames) were labelled from a
-hand-written dependency model before the analyzer ever ran on them, and are not used for tuning. Baseline A
-is the symbol diff plus static rules only; B adds the call graph with reverse BFS (depth 3), which is what
-ships. Holdout numbers:
+100 hand-labelled cases on three owned Java fixtures (`orders-service`, `inventory-service`, and the
+multi-module, Spring-wired `billing-service`). Baseline A is the symbol diff plus static rules only; B adds the
+call graph with a reverse traversal bounded to 5 calls, where interface dispatch is free
+([ADR 0010](docs/adr/0010-impact-depth-and-dispatch.md)). B is what ships.
 
-| Metric | A precision / recall | B precision / recall |
+The last **clean** measurement is the first run on the 42 `holdout-2` cases, labelled before the analyzer ever
+saw the fixture:
+
+| Metric | A precision / recall | B precision / recall (first run) |
 |---|---|---|
 | Changed symbols | 1.00 / 1.00 | 1.00 / 1.00 |
-| Potentially impacted symbols | – / 0.00 | 1.00 / 0.80 |
-| Impacted HTTP endpoints | 1.00 / 0.11 | 1.00 / 0.63 (24/38) |
-| Related tests | 0.76 / 0.37 | 1.00 / 0.90 |
+| Potentially impacted symbols | – / 0.00 | 0.94 / 0.81 |
+| Impacted HTTP endpoints | 1.00 / 0.04 | 1.00 / 0.62 |
+| Related tests | 0.58 / 0.24 | 0.94 / 0.76 |
 
-All 58 cases get the expected status and required rules. Impact recall is below the 0.85 target: every hop
-through an interface costs one level of the depth-3 bound (with no bound, recall is 1.00). Field and enum
-constant accesses are graph edges, followed only for the fields that changed.
-Reproduce with `python benchmark/run_benchmark.py`; details and a depth sensitivity table in the
+That run missed the 0.85 impact-recall target and exposed four defects. They are fixed, and the shipped version
+gets all 100 cases right, but on data it has now seen: read that as a green regression suite, not as accuracy.
+Reproduce with `python benchmark/run_benchmark.py`; details in the
 [benchmark report](docs/evaluation/benchmark-report.md).
 
 ## Repository layout
@@ -74,7 +74,7 @@ Reproduce with `python benchmark/run_benchmark.py`; details and a depth sensitiv
 | `analyzer/` | Python worker: snapshot, diff, graph, rules, scoring, LLM; `app/runner` is the isolated test runner |
 | `frontend/` | React + TypeScript dashboard served by nginx |
 | `contracts/` | Versioned JSON Schemas shared by Java and Python (+ a Python-produced example) |
-| `benchmark/` | Owned fixture repository, labelled cases, benchmark runner |
+| `benchmark/` | Owned fixture repositories, labelled cases, benchmark runner |
 | `infrastructure/` | Dockerfiles (incl. the offline `test-sandbox`), nginx, Prometheus/Grafana provisioning, alert rules |
 | `scripts/` | dev task runners, demo, smoke/E2E, deploy, GitHub setup |
 | `docs/` | Architecture, ADRs, operations (CI/CD, runbook, testing), security, evaluation (Vietnamese) |

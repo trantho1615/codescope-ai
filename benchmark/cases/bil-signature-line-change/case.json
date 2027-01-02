@@ -1,0 +1,32 @@
+{
+  "id": "bil-signature-line-change",
+  "description": "Package-private template behind the notifier.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.notify.MessageTemplates#sign(java.lang.String)"
+    ],
+    "impacted": [
+      "com.acme.billing.notify.EmailNotifier#send(java.lang.String,java.lang.String)",
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.Notifier#send(java.lang.String,java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.notify.EmailNotifierTest#signsMessages()",
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()",
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

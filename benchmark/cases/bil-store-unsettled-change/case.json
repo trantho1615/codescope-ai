@@ -1,0 +1,25 @@
+{
+  "id": "bil-store-unsettled-change",
+  "description": "Query used only by the reminder job.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.store.InMemoryInvoiceStore#unsettled()"
+    ],
+    "impacted": [
+      "com.acme.billing.port.InvoiceStore#unsettled()",
+      "com.acme.billing.service.ReminderJob#run(java.time.LocalDate)",
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.ReminderController#run()"
+    ],
+    "tests": [
+      "com.acme.billing.service.ReminderJobTest#remindsAfterGracePeriod()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}

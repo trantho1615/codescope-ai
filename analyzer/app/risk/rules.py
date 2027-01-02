@@ -128,7 +128,7 @@ def entrypoint_rule(graph: CodeGraph, impact: ImpactResult) -> list[dict]:
         changed_directly = key in impact.seeds
         description = (
             f"HTTP endpoint {route} is {'changed directly' if changed_directly else 'reachable'} "
-            f"from changed code (depth {reach.depth}, {'resolved' if resolved else 'possible'} path). "
+            f"from changed code ({reach.calls} call(s) away, {'resolved' if resolved else 'possible'} path). "
             "Reachability does not prove a behavioural change."
         )
         symbol = graph.symbols[key]
@@ -157,8 +157,8 @@ def wide_impact_rule(impact: ImpactResult, max_depth: int) -> list[dict]:
         _finding(
             "WIDE_IMPACT",
             f"Wide potential impact: {count} symbols",
-            f"{count} production symbols are reachable backwards from the change within depth "
-            f"{max_depth}{' (traversal truncated)' if impact.truncated else ''}.",
+            f"{count} production symbols are reachable backwards from the change within {max_depth} calls"
+            f"{' (traversal truncated)' if impact.truncated else ''}.",
             "HIGH" if count >= WIDE_IMPACT_HIGH else "MEDIUM",
             "MEDIUM",
             "STATIC_SUPPORTED",
@@ -204,9 +204,9 @@ def missing_tests_rule(
         _finding(
             "NO_RELATED_TESTS_DISCOVERED",
             f"No related test discovered for {len(uncovered)} changed symbol(s)",
-            f"No test method reaches {names} within depth {max_depth}. This is not evidence that no test "
-            "exercises them: reflection, dependency injection, integration tests and the depth bound can "
-            "hide coverage. Tests were not executed.",
+            f"No test method reaches {names} within {max_depth} calls. This is not evidence that no test "
+            "exercises them: reflection, runtime wiring, integration tests and the depth bound can "
+            "hide coverage.",
             "MEDIUM" if public else "LOW",
             "MEDIUM",
             "STATIC_SUPPORTED",

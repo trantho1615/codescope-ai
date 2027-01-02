@@ -1,0 +1,29 @@
+{
+  "id": "bil-total-of-change",
+  "description": "Private service helper changes.",
+  "base": "repos/billing-service/base",
+  "split": "holdout-2",
+  "deleted": [],
+  "expected": {
+    "changed": [
+      "com.acme.billing.service.DefaultBillingService#totalOf(com.acme.billing.model.Invoice)"
+    ],
+    "impacted": [
+      "com.acme.billing.port.BillingService#pay(java.lang.String)",
+      "com.acme.billing.port.BillingService#total(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#pay(java.lang.String)",
+      "com.acme.billing.service.DefaultBillingService#total(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "entrypoints": [
+      "com.acme.billing.web.InvoiceController#pay(java.lang.String)",
+      "com.acme.billing.web.InvoiceController#total(java.lang.String)"
+    ],
+    "tests": [
+      "com.acme.billing.service.DefaultBillingServiceTest#chargesTotalWithTax()"
+    ],
+    "status": "COMPLETED",
+    "findings": []
+  }
+}
