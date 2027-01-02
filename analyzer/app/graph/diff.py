@@ -30,6 +30,8 @@ class DiffResult:
     unparsed_files: list[str] = field(default_factory=list)
     # Modified class -> names of its fields/enum constants that were added, removed or changed.
     changed_fields: dict[str, set[str]] = field(default_factory=dict)
+    # Modified classes proven to differ in field declarations only (same header, components, enum constants).
+    field_only: set[str] = field(default_factory=set)
 
     @property
     def keys(self) -> set[str]:
@@ -105,6 +107,8 @@ def diff_artifacts(base: dict, head: dict) -> DiffResult:
             fields = _field_changes(before, after)
             if fields:
                 result.changed_fields[key] = fields
+                if before.get("shapeHash") and before.get("shapeHash") == after.get("shapeHash"):
+                    result.field_only.add(key)
         result.changes.append(
             SymbolChange(
                 key=key,

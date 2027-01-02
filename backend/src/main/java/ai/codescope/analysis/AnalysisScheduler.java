@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class AnalysisScheduler {
-    public static final String CONFIG = "static-v1;depth=3;scoring=heuristic-v2";
+    public static final String CONFIG = "static-v2;calls=5;scoring=heuristic-v2";
     public static final String CONFIG_HASH = sha256(CONFIG);
     private final JdbcTemplate db;
     private final ObjectMapper json;

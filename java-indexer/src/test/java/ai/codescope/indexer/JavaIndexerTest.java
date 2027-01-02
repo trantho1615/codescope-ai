@@ -119,6 +119,46 @@ class JavaIndexerTest {
     }
 
     @Test
+    void methodReferencesResolveByNameWhenTheSolverCannot(@TempDir Path temp) throws IOException {
+        Path dir = Files.createDirectories(temp.resolve("src/main/java/p"));
+        Files.writeString(dir.resolve("Money.java"), """
+                package p;
+                public record Money(long cents) {
+                    static final Money ZERO = new Money(0);
+                    Money plus(Money other) { return new Money(cents + other.cents); }
+                    static int over(int a) { return a; }
+                    static int over(int a, int b) { return a; }
+                }
+                """);
+        Files.writeString(dir.resolve("Sum.java"), """
+                package p;
+                import java.util.List;
+                class Sum {
+                    Money all(List<Money> in) { return in.stream().reduce(Money.ZERO, Money::plus); }
+                }
+                """);
+        var artifact = new JavaIndexer().index(temp, SourceScanner.Limits.defaults());
+        assertTrue(artifact.calls().stream().anyMatch(c -> c.caller().equals("p.Sum#all(java.util.List)")
+                && "p.Money#plus(p.Money)".equals(c.callee()) && c.status().equals("RESOLVED")), artifact.calls().toString());
+    }
+
+    @Test
+    void shapeHashIgnoresFieldValuesButNotHeadersOrEnumConstants(@TempDir Path temp) throws IOException {
+        Path file = Files.createDirectories(temp.resolve("src/main/java/p")).resolve("T.java");
+        String first = shape(temp, file, "class T { static final int A = 1; }", "p.T");
+        assertEquals(first, shape(temp, file, "class T { static final int A = 2; int b; }", "p.T"));
+        assertNotEquals(first, shape(temp, file, "class T implements Runnable { static final int A = 1; }", "p.T"));
+        assertNotEquals(shape(temp, file, "record T(int a) {}", "p.T"), shape(temp, file, "record T(int a, int b) {}", "p.T"));
+        assertNotEquals(shape(temp, file, "enum T { A }", "p.T"), shape(temp, file, "enum T { A, B }", "p.T"));
+    }
+
+    private static String shape(Path root, Path file, String source, String key) throws IOException {
+        Files.writeString(file, "package p;\n" + source);
+        return new JavaIndexer().index(root, SourceScanner.Limits.defaults()).symbols().stream()
+                .filter(s -> s.key().equals(key)).findFirst().orElseThrow().shapeHash();
+    }
+
+    @Test
     void unknownLibrariesAreReportedAsUnresolvedWithoutSourceText() {
         var unresolved = base.calls().stream().filter(c -> c.caller().equals(PKG + "report.ReportJob#run()")
                 && c.status().equals("UNRESOLVED")).toList();

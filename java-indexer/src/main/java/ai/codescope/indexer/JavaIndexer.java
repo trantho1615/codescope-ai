@@ -60,7 +60,7 @@ import java.util.function.Supplier;
  * Resolution is best-effort: reflection, dynamic dispatch, proxies and DI are not fully resolved.
  */
 public final class JavaIndexer {
-    public static final String VERSION = "0.3.0";
+    public static final String VERSION = "0.4.0";
     static final int MAX_UNRESOLVED_CALLS = 100_000;
     private static final ParserConfiguration.LanguageLevel LEVEL = ParserConfiguration.LanguageLevel.JAVA_25;
     private static final Set<String> TEST_ANNOTATIONS = Set.of("Test", "ParameterizedTest", "RepeatedTest",
@@ -88,6 +88,11 @@ public final class JavaIndexer {
             State state = new State();
             for (Parsed p : parsed) collectSymbols(p, state);
             linkOverrides(state);
+            for (SymbolDraft s : state.symbols.values()) {
+                if (s.kind().equals("METHOD")) {
+                    state.methodKeys.computeIfAbsent(s.owner() + '#' + s.name(), k -> new ArrayList<>()).add(s.key());
+                }
+            }
             for (Parsed p : parsed) collectCalls(p.unit(), state);
             if (state.unresolvedDropped > 0) warnings.add("UNRESOLVED_CALL_LIMIT_REACHED");
             List<IndexArtifact.Symbol> symbols = state.symbols.values().stream()
@@ -134,6 +139,7 @@ public final class JavaIndexer {
         final Map<Node, String> keysByNode = new IdentityHashMap<>();
         final Map<String, Set<String>> supertypes = new HashMap<>();
         final Map<String, List<String>> overrides = new HashMap<>();
+        final Map<String, List<String>> methodKeys = new HashMap<>();
         final Set<String> projectTypes = new HashSet<>();
         final Set<String> projectFieldNames = new HashSet<>();
         final Set<String> fieldAccesses = new HashSet<>();
@@ -146,10 +152,12 @@ public final class JavaIndexer {
     private record SymbolDraft(String key, String kind, String file, int startLine, int endLine, String signature,
                                String visibility, String bodyHash, boolean isTest, boolean keyResolved,
                                List<String> annotations, IndexArtifact.Entrypoint entrypoint, String owner,
-                               String name, List<String> params, List<IndexArtifact.Field> fields) {
+                               String name, List<String> params, List<IndexArtifact.Field> fields,
+                               String shapeHash) {
         IndexArtifact.Symbol withOverrides(List<String> overrides) {
             return new IndexArtifact.Symbol(key, kind, file, startLine, endLine, signature, visibility, bodyHash,
-                    isTest, keyResolved, annotations, overrides.stream().sorted().toList(), entrypoint, fields);
+                    isTest, keyResolved, annotations, overrides.stream().sorted().toList(), entrypoint, fields,
+                    shapeHash);
         }
     }
 
@@ -162,9 +170,9 @@ public final class JavaIndexer {
             state.keysByNode.put(type, typeKey);
             state.supertypes.put(typeKey, directSupertypes(type));
             put(state, new SymbolDraft(typeKey, "CLASS", parsed.file().relative(), line(type, true), line(type, false),
-                    classHeader(type), visibility(type.getAccessSpecifier(), false), sha256(classShape(type)), false,
+                    classHeader(type), visibility(type.getAccessSpecifier(), false), sha256(classShape(type, true)), false,
                     true, annotations(type.getAnnotations()), null, typeKey, type.getNameAsString(), List.of(),
-                    fields(type, state)));
+                    fields(type, state), sha256(classShape(type, false))));
             boolean isInterface = type instanceof ClassOrInterfaceDeclaration c && c.isInterface();
             for (BodyDeclaration<?> member : type.getMembers()) {
                 if (member instanceof MethodDeclaration method) {
@@ -197,7 +205,7 @@ public final class JavaIndexer {
                 line(callable, true), line(callable, false), callable.getDeclarationAsString(true, true, false),
                 visibility(callable.getAccessSpecifier(), inInterface), sha256(printer.print(callable)),
                 annotations.stream().anyMatch(TEST_ANNOTATIONS::contains), resolved, annotations, entrypoint,
-                typeKey, constructor ? "<init>" : callable.getNameAsString(), params, null));
+                typeKey, constructor ? "<init>" : callable.getNameAsString(), params, null, null));
     }
 
     private static void put(State state, SymbolDraft draft) {
@@ -268,13 +276,34 @@ public final class JavaIndexer {
                     () -> SymbolKeys.of(invocation.resolve(), true), null);
         }
         for (MethodReferenceExpr reference : unit.findAll(MethodReferenceExpr.class)) {
-            record(state, reference, reference.getIdentifier(), 0, () -> SymbolKeys.of(reference.resolve(), false), null);
+            record(state, reference, reference.getIdentifier(), 0, () -> resolveReference(reference, state), null);
         }
         for (NameExpr name : unit.findAll(NameExpr.class)) {
             if (state.projectFieldNames.contains(name.getNameAsString())) recordFieldAccess(state, name, name::resolve);
         }
         for (FieldAccessExpr access : unit.findAll(FieldAccessExpr.class)) {
             if (state.projectFieldNames.contains(access.getNameAsString())) recordFieldAccess(state, access, access::resolve);
+        }
+    }
+
+    /**
+     * The solver often cannot resolve references passed to generic library methods ({@code reduce(ZERO, Money::plus)}).
+     * The qualifier's type is still known, so the target is taken by name when exactly one project method of that
+     * type or its supertypes matches. Overloads stay unresolved.
+     */
+    private static String resolveReference(MethodReferenceExpr reference, State state) {
+        try {
+            return SymbolKeys.of(reference.resolve(), false);
+        } catch (RuntimeException | StackOverflowError e) {
+            String type = reference.getScope().calculateResolvedType().asReferenceType().getQualifiedName();
+            Set<String> owners = new LinkedHashSet<>(List.of(type));
+            owners.addAll(ancestors(type, state.supertypes));
+            for (String owner : owners) {
+                List<String> matches = state.methodKeys.getOrDefault(owner + '#' + reference.getIdentifier(), List.of());
+                if (matches.size() == 1) return matches.getFirst();
+                if (!matches.isEmpty()) break;
+            }
+            throw e;
         }
     }
 
@@ -392,14 +421,19 @@ public final class JavaIndexer {
         return truncate(header.toString(), 4000);
     }
 
-    /** Hash input for a class: header, annotations, fields and enum constants; member bodies have their own hashes. */
-    private String classShape(TypeDeclaration<?> type) {
+    /**
+     * Hash input for a class: header, annotations, record components, enum constants and, on request, fields;
+     * member bodies have their own hashes. Without fields, an enum constant counts by name only: its arguments
+     * are covered by its own field hash.
+     */
+    private String classShape(TypeDeclaration<?> type, boolean withFields) {
         StringBuilder shape = new StringBuilder(classHeader(type)).append('\n');
         type.getAnnotations().forEach(a -> shape.append(printer.print(a)).append('\n'));
         if (type instanceof RecordDeclaration r) r.getParameters().forEach(p -> shape.append(printer.print(p)).append('\n'));
-        if (type instanceof EnumDeclaration e) e.getEntries().forEach(en -> shape.append(printer.print(en)).append('\n'));
+        if (type instanceof EnumDeclaration e) e.getEntries().forEach(en ->
+                shape.append(withFields ? printer.print(en) : en.getNameAsString()).append('\n'));
         for (BodyDeclaration<?> member : type.getMembers()) {
-            if (member instanceof FieldDeclaration field) shape.append(printer.print(field)).append('\n');
+            if (withFields && member instanceof FieldDeclaration field) shape.append(printer.print(field)).append('\n');
         }
         return shape.toString();
     }
