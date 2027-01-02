@@ -32,9 +32,24 @@ if grep -qx 'RUNNER_ENABLED=true' "$ENV_FILE"; then RUNNER_WANTED=true; fi
 BASE_PROFILES="${COMPOSE_PROFILES:-}"
 export IMAGE_REGISTRY DEPLOY_ENVIRONMENT="$ENVIRONMENT" COMPOSE_PROFILES="$BASE_PROFILES" RUNNER_ENABLED=false
 
+# Configuration files travel inside the containers, never as mounts of this checkout (see compose.deploy.yaml).
+OBS="$ROOT/infrastructure/observability"
+CFG_RABBITMQ_PLUGINS="$(cat "$ROOT/infrastructure/rabbitmq/enabled_plugins")"
+CFG_PROMETHEUS="$(cat "$OBS/prometheus.yml")"
+CFG_PROMETHEUS_ALERTS="$(cat "$OBS/alerts.yml")"
+CFG_GRAFANA_DATASOURCE="$(cat "$OBS/grafana/provisioning/datasources/prometheus.yml")"
+CFG_GRAFANA_DASHBOARDS="$(cat "$OBS/grafana/provisioning/dashboards/codescope.yml")"
+CFG_GRAFANA_OVERVIEW="$(cat "$OBS/grafana/dashboards/codescope-overview.json")"
+hash_of() { printf '%s' "$@" | sha256sum | cut -c1-16; }
+CFG_RABBITMQ_HASH="$(hash_of "$CFG_RABBITMQ_PLUGINS")"
+CFG_PROMETHEUS_HASH="$(hash_of "$CFG_PROMETHEUS" "$CFG_PROMETHEUS_ALERTS")"
+CFG_GRAFANA_HASH="$(hash_of "$CFG_GRAFANA_DATASOURCE" "$CFG_GRAFANA_DASHBOARDS" "$CFG_GRAFANA_OVERVIEW")"
+export CFG_RABBITMQ_PLUGINS CFG_PROMETHEUS CFG_PROMETHEUS_ALERTS CFG_GRAFANA_DATASOURCE CFG_GRAFANA_DASHBOARDS \
+  CFG_GRAFANA_OVERVIEW CFG_RABBITMQ_HASH CFG_PROMETHEUS_HASH CFG_GRAFANA_HASH
+
 log() { printf '%s [%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ENVIRONMENT" "$*" | tee -a "$LOG_DIR/deploy.log"; }
 # Shell variables win over --env-file in compose interpolation, so RUNNER_ENABLED here decides per release.
-compose() { IMAGE_TAG="$1" VCS_REF="$1" docker compose -p "$PROJECT" -f "$ROOT/compose.yaml" --env-file "$ENV_FILE" "${@:2}"; }
+compose() { IMAGE_TAG="$1" VCS_REF="$1" docker compose -p "$PROJECT" -f "$ROOT/compose.yaml" -f "$ROOT/compose.deploy.yaml" --env-file "$ENV_FILE" "${@:2}"; }
 
 smoke() {
   local tag="$1"
@@ -97,12 +112,16 @@ rollback() {
 
 backup() {
   if [[ "$ENVIRONMENT" != "production" ]]; then return 0; fi
-  if ! compose "sha-$SHA" ps --status running --services 2>/dev/null | grep -qx postgres; then
+  # Not a pipe: with pipefail, grep -q can end the pipe early and make a running database look absent.
+  local running
+  running="$(compose "sha-$SHA" ps --status running --services 2>/dev/null || true)"
+  if ! grep -qx postgres <<<"$running"; then
     log "no running database yet; skipping backup (first deployment)"
     return 0
   fi
   mkdir -p "$BACKUP_DIR"
-  local file="$BACKUP_DIR/${PROJECT}-$(date -u +%Y%m%dT%H%M%SZ)-${SHA:0:12}.sql.gz"
+  local file
+  file="$BACKUP_DIR/${PROJECT}-$(date -u +%Y%m%dT%H%M%SZ)-${SHA:0:12}.sql.gz"
   log "backing up database to $file"
   compose "sha-$SHA" exec -T postgres pg_dump -U codescope -d codescope --no-owner | gzip > "$file"
   ls -1t "$BACKUP_DIR/${PROJECT}-"*.sql.gz | tail -n +11 | xargs -r rm -f  # keep the 10 newest

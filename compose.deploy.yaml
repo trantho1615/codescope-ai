@@ -1,0 +1,40 @@
+# Overlay used only by scripts/deploy.sh. Local development mounts these files from the working tree; a deployed
+# environment must not: the runner's checkout is replaced by the next deployment of any environment, and after a
+# host restart Docker can start before the runner's filesystem exists, which left RabbitMQ and Prometheus dead.
+# `environment` configs are copied into the container when it is created, so nothing on the host is needed later.
+# Compose does not recreate a container when only config content changes; the label makes it do so.
+services:
+  rabbitmq:
+    volumes: !override
+      - rabbit-data:/var/lib/rabbitmq
+    configs:
+      - {source: rabbitmq-plugins, target: /etc/rabbitmq/enabled_plugins, mode: 0444}
+    labels:
+      codescope.config-hash: ${CFG_RABBITMQ_HASH:?set by scripts/deploy.sh}
+
+  prometheus:
+    volumes: !override
+      - prometheus-data:/prometheus
+    configs:
+      - {source: prometheus, target: /etc/prometheus/prometheus.yml, mode: 0444}
+      - {source: prometheus-alerts, target: /etc/prometheus/alerts.yml, mode: 0444}
+    labels:
+      codescope.config-hash: ${CFG_PROMETHEUS_HASH:?set by scripts/deploy.sh}
+
+  grafana:
+    volumes: !override
+      - grafana-data:/var/lib/grafana
+    configs:
+      - {source: grafana-datasource, target: /etc/grafana/provisioning/datasources/prometheus.yml, mode: 0444}
+      - {source: grafana-dashboards, target: /etc/grafana/provisioning/dashboards/codescope.yml, mode: 0444}
+      - {source: grafana-overview, target: /etc/grafana/codescope-dashboards/codescope-overview.json, mode: 0444}
+    labels:
+      codescope.config-hash: ${CFG_GRAFANA_HASH:?set by scripts/deploy.sh}
+
+configs:
+  rabbitmq-plugins: {environment: CFG_RABBITMQ_PLUGINS}
+  prometheus: {environment: CFG_PROMETHEUS}
+  prometheus-alerts: {environment: CFG_PROMETHEUS_ALERTS}
+  grafana-datasource: {environment: CFG_GRAFANA_DATASOURCE}
+  grafana-dashboards: {environment: CFG_GRAFANA_DASHBOARDS}
+  grafana-overview: {environment: CFG_GRAFANA_OVERVIEW}

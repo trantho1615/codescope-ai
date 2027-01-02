@@ -227,7 +227,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
     volumes:
       - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./infrastructure/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infrastructure/observability/grafana/dashboards:/etc/grafana/codescope-dashboards:ro
       - grafana-data:/var/lib/grafana
     ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
     depends_on: [prometheus]
