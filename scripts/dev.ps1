@@ -29,6 +29,10 @@ switch ($Task) {
         Invoke-Checked { docker compose up -d --wait postgres rabbitmq }
         Invoke-Checked { & ./scripts/prepare-test-broker.ps1 }
         Invoke-Checked { mvn -B verify -Pintegration }
+        # CI fails when these generated files are stale: commit what they change.
+        Invoke-Checked { & $py benchmark/labeling/inventory_labels.py }
+        Invoke-Checked { & $py benchmark/labeling/billing_labels.py }
+        Invoke-Checked { & $py scripts/generate_contract_examples.py }
         Invoke-Checked { & $py benchmark/run_benchmark.py --jobs 4 }
         $env:CONTRACT_INTEGRATION = 'true'
         Push-Location analyzer; try { Invoke-Checked { & ".$py" -m pytest -q --cov=app --cov-fail-under=80 } } finally { Pop-Location }

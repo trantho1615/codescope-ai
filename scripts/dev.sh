@@ -25,6 +25,10 @@ case "${1:-help}" in
     docker compose up -d --wait postgres rabbitmq
     test_broker
     mvn -B verify -Pintegration
+    # CI fails when these generated files are stale: commit what they change.
+    $PY benchmark/labeling/inventory_labels.py
+    $PY benchmark/labeling/billing_labels.py
+    $PY scripts/generate_contract_examples.py
     $PY benchmark/run_benchmark.py --jobs 4
     (cd analyzer && CONTRACT_INTEGRATION=true ../$PY -m pytest -q --cov=app --cov-fail-under=80)
     (cd frontend && npm test) ;;
