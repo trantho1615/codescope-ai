@@ -149,6 +149,22 @@ def test_contract_error_marks_the_run_failed_instead_of_leaving_it_running(bad_s
     assert submitted[-1]["status"] == "FAILED" and submitted[-1]["errorCode"] == "WORKER_CONTRACT_ERROR"
 
 
+def test_run_fails_visibly_when_the_backend_cannot_get_a_github_token():
+    """The backend claims the run before it asks GitHub, e.g. with a wrong App key."""
+    payload, submitted = event(), []
+
+    def handler(request):
+        if request.url.path.endswith("/start"):
+            return httpx.Response(503, json={"code": "GITHUB_UNAVAILABLE"})
+        submitted.append(json.loads(request.content))
+        return httpx.Response(204)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        backend = Backend(client, "http://backend.test", "w" * 24, sleep=Mock())
+        assert process(json.dumps(payload).encode(), backend, Mock()) == "dead-letter"
+    assert [r["errorCode"] for r in submitted] == ["GITHUB_UNAVAILABLE"]
+
+
 def test_poison_message_never_touches_network():
     handler = Mock()
     assert process(b"{", backend_for(handler), Mock()) == "dead-letter"

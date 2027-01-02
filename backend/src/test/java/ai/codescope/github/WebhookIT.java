@@ -3,6 +3,7 @@ package ai.codescope.github;
 import static org.junit.jupiter.api.Assertions.*;
 
 import ai.codescope.IntegrationBase;
+import ai.codescope.observability.TraceLink;
 import ai.codescope.outbox.OutboxPublisher;
 import ai.codescope.outbox.RabbitTransport;
 import com.rabbitmq.client.ConnectionFactory;
@@ -22,6 +23,7 @@ class WebhookIT extends IntegrationBase {
     @Autowired OutboxPublisher publisher;
     @Autowired TransactionTemplate transactions;
     @Autowired CheckRunPublisher checks;
+    @Autowired TraceLink traces;
 
     @Test void validDeliveryAndEquivalentEventCreateOneRun() throws Exception {
         String delivery = UUID.randomUUID().toString();
@@ -109,8 +111,8 @@ class WebhookIT extends IntegrationBase {
 
     @Test void unavailableBrokerRetainsOutboxThenRecoveryPublishesPersistentContract() throws Exception {
         webhook(null);
-        var unavailable = new RabbitTransport("127.0.0.1", 1, "codescope", "not-used", "codescope-it");
-        assertFalse(new OutboxPublisher(db, transactions, unavailable, checks, new SimpleMeterRegistry(), false).publishOne());
+        var unavailable = new RabbitTransport("127.0.0.1", 1, "codescope", "not-used", "codescope-it", traces);
+        assertFalse(new OutboxPublisher(db, transactions, unavailable, checks, new SimpleMeterRegistry(), traces, false).publishOne());
         assertEquals(1, db.queryForObject(
                 "SELECT count(*) FROM outbox_events WHERE published_at IS NULL AND attempts=1 AND last_error IS NOT NULL", Integer.class));
         db.update("UPDATE outbox_events SET next_attempt_at=now()");
@@ -128,6 +130,12 @@ class WebhookIT extends IntegrationBase {
             assertNotNull(message);
             assertEquals(2, message.getProps().getDeliveryMode());
             assertEquals("AnalysisRequestedV2", message.getProps().getType());
+            // The worker continues the trace of the webhook request, not one started by the relay.
+            String stored = db.queryForObject("SELECT traceparent FROM outbox_events", String.class);
+            assertTrue(stored.matches("00-[0-9a-f]{32}-[0-9a-f]{16}-0[13]"), stored);
+            String sent = message.getProps().getHeaders().get("traceparent").toString();
+            assertEquals(stored.substring(0, 35), sent.substring(0, 35));
+            assertNotEquals(stored, sent);
             var event = json.readTree(message.getBody());
             assertEquals(2, event.path("schemaVersion").asInt());
             assertEquals("codescope-fixtures/sample", event.path("repositoryFullName").asString());

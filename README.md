@@ -79,7 +79,7 @@ Reproduce with `python benchmark/run_benchmark.py`; details in the
 | `frontend/` | React + TypeScript dashboard served by nginx |
 | `contracts/` | Versioned JSON Schemas shared by Java and Python (+ a Python-produced example) |
 | `benchmark/` | Owned fixture repositories, labelled cases, benchmark runner |
-| `infrastructure/` | Dockerfiles (incl. the offline `test-sandbox`), nginx, Prometheus/Grafana provisioning, alert rules |
+| `infrastructure/` | Dockerfiles (incl. the offline `test-sandbox`), nginx, Prometheus/Tempo/Grafana provisioning, alert rules |
 | `scripts/` | dev task runners, demo, smoke/E2E, deploy, GitHub setup |
 | `docs/` | Architecture, ADRs, operations (CI/CD, runbook, testing), security, evaluation (Vietnamese) |
 

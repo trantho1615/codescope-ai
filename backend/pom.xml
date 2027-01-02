@@ -11,6 +11,15 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-rabbitmq</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
     <dependency><groupId>io.micrometer</groupId><artifactId>micrometer-registry-prometheus</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-opentelemetry</artifactId>
+      <!-- Traces only (ADR 0011): metrics stay with Prometheus. -->
+      <exclusions><exclusion><groupId>io.micrometer</groupId><artifactId>micrometer-registry-otlp</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>io.opentelemetry</groupId><artifactId>opentelemetry-exporter-otlp</artifactId>
+      <!-- The JDK HttpClient sender replaces OkHttp and the Kotlin runtime. -->
+      <exclusions><exclusion><groupId>io.opentelemetry</groupId><artifactId>opentelemetry-exporter-sender-okhttp</artifactId></exclusion></exclusions>
+    </dependency>
+    <dependency><groupId>io.opentelemetry</groupId><artifactId>opentelemetry-exporter-sender-jdk</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>3.0.9</version></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>

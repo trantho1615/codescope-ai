@@ -1,8 +1,11 @@
 package ai.codescope.outbox;
 
 import ai.codescope.github.CheckRunPublisher;
+import ai.codescope.observability.TraceLink;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.tracing.Span;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,12 +29,13 @@ public class OutboxPublisher {
     private final CheckRunPublisher checks;
     private final MeterRegistry meters;
     private final boolean enabled;
+    private final TraceLink traces;
 
     public OutboxPublisher(JdbcTemplate db, TransactionTemplate transaction, EventTransport transport,
-                           CheckRunPublisher checks, MeterRegistry meters,
+                           CheckRunPublisher checks, MeterRegistry meters, TraceLink traces,
                            @Value("${codescope.outbox-enabled}") boolean enabled) {
         this.db = db; this.transaction = transaction; this.transport = transport; this.checks = checks;
-        this.meters = meters; this.enabled = enabled;
+        this.meters = meters; this.enabled = enabled; this.traces = traces;
         Gauge.builder("codescope.outbox.pending", () -> pendingCount()).register(meters);
     }
 
@@ -58,18 +62,22 @@ public class OutboxPublisher {
     public boolean publishOne() {
         return Boolean.TRUE.equals(transaction.execute(status -> {
             var events = db.query("""
-                    SELECT id, event_type, aggregate_id, payload::text, attempts, payload->>'correlationId' FROM outbox_events
+                    SELECT id, event_type, aggregate_id, payload::text, attempts, payload->>'correlationId', traceparent FROM outbox_events
                     WHERE published_at IS NULL AND next_attempt_at <= now()
                     ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
                     """, (rs, row) -> new Pending(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
-                    rs.getString(4), rs.getInt(5), rs.getString(6)));
+                    rs.getString(4), rs.getInt(5), rs.getString(6), rs.getString(7)));
             if (events.isEmpty()) return false;
             Pending event = events.getFirst();
             try {
-                switch (event.type()) {
-                    case "CheckRunRequestedV1" -> checks.publish(event.aggregate());
-                    default -> transport.publish(event.id(), event.type(), event.payload());
-                }
+                boolean check = event.type().equals("CheckRunRequestedV1");
+                traces.continueTrace(event.traceparent(), check ? "publish check run" : "publish analysis request",
+                        check ? Span.Kind.CLIENT : Span.Kind.PRODUCER,
+                        Map.of("codescope.run_id", event.aggregate().toString(), "codescope.event_type", event.type(),
+                                "codescope.publish_attempt", String.valueOf(event.attempts() + 1)), () -> {
+                            if (check) checks.publish(event.aggregate());
+                            else transport.publish(event.id(), event.type(), event.payload());
+                        });
             } catch (Exception e) {
                 long delaySeconds = Math.min(300, 1L << Math.min(event.attempts(), 8));
                 db.update("""
@@ -88,5 +96,6 @@ public class OutboxPublisher {
         }));
     }
 
-    private record Pending(UUID id, String type, UUID aggregate, String payload, int attempts, String correlationId) {}
+    private record Pending(UUID id, String type, UUID aggregate, String payload, int attempts, String correlationId,
+                           String traceparent) {}
 }

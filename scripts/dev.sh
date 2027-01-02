@@ -15,7 +15,7 @@ test_broker() {
 case "${1:-help}" in
   dev-up)    docker compose up -d --build --wait ;;
   dev-down)  docker compose down ;;
-  observability) docker compose --profile observability up -d ;;
+  observability) OTLP_TRACES_ENDPOINT=http://tempo:4318/v1/traces docker compose --profile observability up -d ;;
   migrate)   docker compose up -d --wait postgres backend ;;
   lint)
     $PY -m ruff check analyzer benchmark scripts

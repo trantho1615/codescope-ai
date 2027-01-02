@@ -20,6 +20,7 @@ import httpx
 import pika
 from jsonschema import ValidationError
 
+from app import tracing
 from app.config import Settings
 from app.contracts import schemas
 from app.execution.client import RunnerClient, SnapshotExecutor
@@ -79,17 +80,28 @@ class Backend:
     sleep: Callable[[float], None] = time.sleep
 
     def post(self, path: str, payload: dict, correlation: str) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {self.token}", "X-Correlation-ID": correlation}
+        step = path.rsplit("/", 1)[-1]
+        with tracing.span(f"backend {step}", kind=tracing.CLIENT):
+            return self._post(path, payload, correlation)
+
+    def _post(self, path: str, payload: dict, correlation: str) -> httpx.Response:
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "X-Correlation-ID": correlation,
+            **tracing.headers(),
+        }
+        reason = "BACKEND_UNAVAILABLE"
         for attempt in range(RETRIES):
             try:
                 response = self.client.post(f"{self.url}{path}", json=payload, headers=headers)
                 if response.status_code < 500 and response.status_code != 429:
                     return response
+                reason = _error_code(response, reason)
             except httpx.TransportError:
                 LOG.warning("backend_unavailable path=%s attempt=%d", path.rsplit("/", 1)[-1], attempt + 1)
             if attempt < RETRIES - 1:
                 self.sleep(2**attempt)
-        raise PermanentError("BACKEND_UNAVAILABLE")
+        raise PermanentError(reason)
 
     def start(self, event: dict) -> dict:
         response = self.post(
@@ -113,11 +125,11 @@ class Backend:
             raise PermanentError(f"RESULT_HTTP_{response.status_code}")
 
 
-def _error_code(response: httpx.Response) -> str:
+def _error_code(response: httpx.Response, default: str = "CONFLICT") -> str:
     try:
-        return str(response.json().get("code", "CONFLICT"))[:60]
-    except ValueError:
-        return "CONFLICT"
+        return str(response.json().get("code", default))[:60]
+    except (ValueError, AttributeError):
+        return default
 
 
 def make_source(start: dict, settings: Settings, client: httpx.Client):
@@ -141,8 +153,9 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
     work = Path(tempfile.mkdtemp(prefix="run-", dir=settings.work_dir))
     try:
         source = make_source(start, settings, client)
-        base = source.materialize(event["baseSha"], work / "base")
-        head = source.materialize(event["headSha"], work / "head")
+        with tracing.span("fetch snapshots", source=start["source"]["kind"]):
+            base = source.materialize(event["baseSha"], work / "base")
+            head = source.materialize(event["headSha"], work / "head")
         executor = None
         if settings.runner.allows(start["source"]):
             runner = RunnerClient(
@@ -176,15 +189,17 @@ def run_analysis(event: dict, start: dict, settings: Settings, client: httpx.Cli
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _report_failure(backend: Backend, event: dict) -> None:
+def _report_failure(backend: Backend, event: dict, code: str) -> None:
     """A claimed run must not stay RUNNING forever: FAILED is visible and can be retried."""
     try:
-        backend.submit(event, failed_result(event["eventId"], "WORKER_CONTRACT_ERROR"))
+        backend.submit(event, failed_result(event["eventId"], code))
     except (Skip, PermanentError):
         LOG.warning("failure_not_recorded runId=%s", event["runId"])
 
 
-def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]) -> str:
+def process(
+    body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict], headers: dict | None = None
+) -> str:
     """Returns 'ack' or 'dead-letter'. Pure of broker concerns so it is unit-testable."""
     try:
         event = validate_event(body)
@@ -192,11 +207,28 @@ def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]
         LOG.warning("event_rejected errorType=%s", type(error).__name__)
         metrics.EVENTS.labels("rejected").inc()
         return "dead-letter"
+    with tracing.span(
+        "process analysis",
+        kind=tracing.CONSUMER,
+        parent=headers,
+        run_id=event["runId"],
+        attempt=event["attempt"],
+    ) as current:
+        return _process(event, backend, analyze, current)
+
+
+def _process(
+    event: dict, backend: Backend, analyze: Callable[[dict, dict], dict], current: tracing.Span
+) -> str:
     run, correlation = event["runId"], event["correlationId"]
     try:
         start = backend.start(event)
         LOG.info(
-            "analysis_started runId=%s correlationId=%s source=%s", run, correlation, start["source"]["kind"]
+            "analysis_started runId=%s correlationId=%s traceId=%s source=%s",
+            run,
+            correlation,
+            tracing.trace_id(),
+            start["source"]["kind"],
         )
         with metrics.DURATION.time():
             result = analyze(event, start)
@@ -204,26 +236,32 @@ def process(body: bytes, backend: Backend, analyze: Callable[[dict, dict], dict]
     except Skip as skip:
         LOG.info("analysis_skipped runId=%s correlationId=%s reason=%s", run, correlation, skip)
         metrics.EVENTS.labels("skipped").inc()
+        current.set_attribute("codescope.outcome", "SKIPPED")
         return "ack"
     except (PermanentError, ValidationError, ValueError) as error:
-        LOG.error(
-            "analysis_dead_lettered runId=%s correlationId=%s reason=%s",
-            run,
-            correlation,
-            error if isinstance(error, PermanentError) else type(error).__name__,
-        )
+        reason = str(error) if isinstance(error, PermanentError) else type(error).__name__
+        LOG.error("analysis_dead_lettered runId=%s correlationId=%s reason=%s", run, correlation, reason)
+        current.set_attribute("codescope.outcome", "DEAD_LETTERED")
+        tracing.fail(current, reason)
         metrics.EVENTS.labels("dead_lettered").inc()
-        if not isinstance(error, PermanentError) or str(error).startswith("RESULT_HTTP_"):
-            _report_failure(backend, event)
+        if not isinstance(error, PermanentError) or reason.startswith("RESULT_HTTP_"):
+            _report_failure(backend, event, "WORKER_CONTRACT_ERROR")
+        elif reason != "BACKEND_UNAVAILABLE" and not reason.startswith("START_HTTP_"):
+            # The backend answered with its own code after claiming the run, e.g. GITHUB_UNAVAILABLE.
+            _report_failure(backend, event, reason)
         return "dead-letter"
     LOG.info("analysis_submitted runId=%s correlationId=%s status=%s", run, correlation, result["status"])
     metrics.EVENTS.labels(result["status"].lower()).inc()
+    current.set_attribute("codescope.outcome", result["status"])
+    if result["status"] == "FAILED":
+        tracing.fail(current, result["errorCode"])
     return "ack"
 
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings.from_env()
+    traced = tracing.configure()
     metrics.serve(settings.metrics_port)
     provider = provider_from_settings(settings.llm)
     credentials = pika.PlainCredentials(
@@ -246,11 +284,14 @@ def main():
         channel.basic_qos(prefetch_count=1)
         failed = threading.Event()
 
-        def work(tag, body):
+        def work(tag, body, headers):
             metrics.IN_PROGRESS.inc()
             try:
                 outcome = process(
-                    body, backend, lambda event, start: run_analysis(event, start, settings, client, provider)
+                    body,
+                    backend,
+                    lambda event, start: run_analysis(event, start, settings, client, provider),
+                    headers,
                 )
                 if outcome == "ack":
                     channel.basic_ack(delivery_tag=tag)
@@ -264,12 +305,16 @@ def main():
 
         def consume(ch, method, props, body):
             # Runs on the IOLoop thread: hand off so heartbeats keep flowing during analysis.
-            executor.submit(work, method.delivery_tag, body)
+            executor.submit(work, method.delivery_tag, body, props.headers)
 
         channel.basic_consume(QUEUE, on_message_callback=consume, auto_ack=False)
         metrics.READY.set(1)
         LOG.info(
-            "worker_ready queue=%s llm=%s runner=%s", QUEUE, settings.llm.provider, settings.runner.enabled
+            "worker_ready queue=%s llm=%s runner=%s tracing=%s",
+            QUEUE,
+            settings.llm.provider,
+            settings.runner.enabled,
+            traced,
         )
         while connection.is_open and channel.is_open and not failed.is_set():
             time.sleep(1)

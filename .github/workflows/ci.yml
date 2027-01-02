@@ -104,7 +104,7 @@ jobs:
           docker compose --profile runner config --quiet
           # A deployed container must not depend on files of the runner's checkout (only the Docker socket is host).
           CFG_RABBITMQ_HASH=x CFG_PROMETHEUS_HASH=x CFG_GRAFANA_HASH=x CFG_RABBITMQ_PLUGINS=x CFG_PROMETHEUS=x \
-            CFG_PROMETHEUS_ALERTS=x CFG_GRAFANA_DATASOURCE=x CFG_GRAFANA_DASHBOARDS=x CFG_GRAFANA_OVERVIEW=x \
+            CFG_PROMETHEUS_ALERTS=x CFG_GRAFANA_DATASOURCE=x CFG_GRAFANA_DASHBOARDS=x CFG_GRAFANA_OVERVIEW=x CFG_TEMPO=x CFG_TEMPO_HASH=x \
             docker compose -f compose.yaml -f compose.deploy.yaml --profile observability --profile runner \
             config --format json > /tmp/deploy-compose.json
           python scripts/ci/check_deploy_mounts.py /tmp/deploy-compose.json

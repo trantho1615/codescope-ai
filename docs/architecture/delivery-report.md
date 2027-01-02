@@ -69,6 +69,13 @@ Cập nhật 02/01/2027 (tiếp): LLM hai cấu hình và PR thật.
 - **Đã chạy:** backend 18 unit + 20 integration; pytest 140 pass, 3 skip (test Docker), coverage 91%; benchmark 100/100; smoke fixture 26/26 (LLM và runner tắt); ruff, actionlint sạch.
 - **Chưa chạy:** API LLM trả phí; GitHub App và Check Run thật; các biến mới trên môi trường deploy.
 
+Cập nhật 02/01/2027 (tiếp): distributed tracing (ADR 0011).
+- **Kết quả:** một trace duy nhất 11 span đi từ webhook qua outbox, RabbitMQ, worker tới lúc ghi kết quả, xem được trong Grafana. Ở fixture nhỏ, 2.6 trên 2.9 giây nằm ở hai bước index.
+- **Lỗi có sẵn đã sửa:** khi GitHub từ chối cấp token (ví dụ sai khóa App), run kẹt `RUNNING` vĩnh viễn. Nay thành `FAILED` với mã `GITHUB_UNAVAILABLE` và retry được.
+- **Đã chạy:** backend 19 unit + 20 integration; pytest 148 pass, 3 skip (test Docker), coverage 92%; benchmark 100 case; ruff, actionlint sạch. Trên project compose tạm dùng `compose.deploy.yaml`: smoke 26/26 (runner tắt), 4/4 target Prometheus `up`, truy vấn của bảng trace trên dashboard trả đủ dữ liệu, tắt Tempo thì backend và worker vẫn xử lý event.
+- **Kiểm tra nội dung trace:** không có secret cấu hình, message hay stack trace của exception trong mọi span đã thu.
+- **Chưa chạy:** trace của bước gọi LLM, bước chạy test trong sandbox và bước tạo Check Run trên stack thật; `deploy.sh` với Tempo trên GitHub.
+
 ## Sửa so với hiện trạng trước (đã kiểm chứng là lỗi/thiếu sót thật)
 
 - `/actuator/health` cũ luôn trả `UP` dù DB/broker chết → thay bằng Actuator liveness/readiness thật (DB + RabbitMQ), Prometheus metrics, healthcheck cho mọi container.
@@ -88,6 +95,6 @@ Xem `docs/security/SECURITY.md` (rủi ro bảo mật), `benchmark-report.md` (�
 ## Việc nhỏ nhất tiếp theo
 
 1. Push lên GitHub theo `CI-CD.md` để có lần chạy CI/CD thật, chụp bằng chứng.
-2. Tạo GitHub App thử nghiệm với một repo fixture riêng, bật `SOURCE_MODE=github` + `CHECKS_ENABLED=true` ở môi trường development.
+2. Tạo GitHub App thử nghiệm với một repo fixture riêng, bật `SOURCE_MODE=github` + `CHECKS_ENABLED=true` ở môi trường development. Hướng dẫn từng bước: `docs/operations/SETUP.md`.
 3. ~~Mở rộng benchmark lên ≥ 50 case, thêm fixture thứ hai và tách tập kiểm tra~~ (31/12: 58 case, có holdout). Còn lại: repo thật do người khác viết, gán nhãn độc lập. (Cạnh đọc field: xong, 31/12. Multi-module + Spring DI, dispatch miễn phí, holdout mới: xong, 02/01/2027.)
-4. Distributed tracing (đặc tả P1-6): hiện mới có correlation ID xuyên suốt log và metrics, chưa có trace. Cần ADR vì thêm dịch vụ mới.
+4. ~~Distributed tracing (đặc tả P1-6)~~ (02/01/2027, ADR 0011).

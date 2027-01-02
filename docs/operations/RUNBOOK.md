@@ -18,6 +18,7 @@ dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --e
 | Run nào đang kẹt? | `dc exec -T postgres psql -U codescope -c "SELECT status,count(*) FROM analysis_runs GROUP BY 1"` |
 | Outbox có tồn đọng? | `... -c "SELECT event_type,count(*),max(attempts),max(last_error) FROM outbox_events WHERE published_at IS NULL GROUP BY 1"` |
 | Log theo correlation ID | `dc logs backend worker | grep <correlationId>` |
+| Một phân tích chậm ở bước nào? | Grafana → dashboard CodeScope → bảng "Recent analyses" → mở trace. Hoặc Explore → Tempo, truy vấn `{span.codescope.run_id="<runId>"}` |
 
 ## Cảnh báo → hành động
 
@@ -28,6 +29,7 @@ dc() { IMAGE_TAG=sha-$(git rev-list -n1 $ENV-last-good) docker compose -p $P --e
 | OutboxBacklog | > 20 event chưa publish trong 10 phút | xem `last_error`: `ConnectException` = broker sập; `GitHubException` = GitHub/credentials. Outbox tự retry, backoff tối đa 5 phút |
 | AnalysisFailureRateHigh | > 20% phân tích FAILED/DLQ | `error_code` của run: `INDEXER_TIMEOUT` (repo quá lớn, tăng `INDEXER_TIMEOUT_SECONDS`), `SOURCE_*` (GitHub/quyền) |
 | DeadLetterQueueNotEmpty | có message trong `codescope.analysis.dlq` | xem bên dưới |
+| TraceStoreDown | Tempo không scrape được 10 phút | phân tích không bị ảnh hưởng, chỉ mất trace mới; `dc logs --tail 50 tempo`, `dc restart tempo` |
 | Http5xxRate | backend trả 5xx | tìm `request_failed` trong log, lấy `errorType` + `correlationId` |
 
 Alertmanager chưa được triển khai: alert xem tại `http://127.0.0.1:${PROMETHEUS_PORT}/alerts`.

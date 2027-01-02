@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx
 from jsonschema import ValidationError
 
+from app import tracing
 from app.contracts import schemas
 from app.execution.executor import RunnerReply
 from app.execution.model import Outcome
@@ -99,4 +100,9 @@ class SnapshotExecutor:
         except ValueError:
             return None
         self._packed[snapshot] = packed
-        return self.client.run(packed, tests, f"{self.correlation}:{snapshot}")
+        # The runner's network has no route to the trace store, so this span covers the sandbox run.
+        with tracing.span(f"run tests {snapshot}", kind=tracing.CLIENT, tests=len(tests)) as current:
+            reply = self.client.run(packed, tests, f"{self.correlation}:{snapshot}")
+            if reply is None:
+                tracing.fail(current, "RUNNER_UNAVAILABLE")
+            return reply

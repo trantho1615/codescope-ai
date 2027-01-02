@@ -13,6 +13,11 @@ groups:
         for: 2m
         labels: {severity: critical}
         annotations: {summary: "No worker is consuming analysis requests"}
+      - alert: TraceStoreDown
+        expr: up{job="tempo"} == 0
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Tempo is not scrapeable for 10 minutes: new traces are dropped, analyses continue"}
       - alert: OutboxBacklog
         expr: codescope_outbox_pending > 20
         for: 10m

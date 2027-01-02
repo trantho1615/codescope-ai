@@ -1,6 +1,7 @@
 package ai.codescope.analysis;
 
 import ai.codescope.api.ApiException;
+import ai.codescope.observability.TraceLink;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,11 +29,12 @@ public class AnalysisScheduler {
     private final ObjectMapper json;
     private final MeterRegistry meters;
     private final String configHash;
+    private final TraceLink traces;
 
     /** {@code configTag} names the operator settings that change a result, so changing one re-analyses a PR. */
-    public AnalysisScheduler(JdbcTemplate db, ObjectMapper json, MeterRegistry meters,
+    public AnalysisScheduler(JdbcTemplate db, ObjectMapper json, MeterRegistry meters, TraceLink traces,
                              @Value("${codescope.analysis-config-tag:}") String configTag) {
-        this.db = db; this.json = json; this.meters = meters;
+        this.db = db; this.json = json; this.meters = meters; this.traces = traces;
         this.configHash = configHash(configTag);
     }
 
@@ -113,9 +115,9 @@ public class AnalysisScheduler {
         payload.put("analyzerConfigHash", configHash);
         payload.put("attempt", attempt);
         db.update("""
-                INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload)
-                VALUES (?, 'ANALYSIS_RUN', ?, 'AnalysisRequestedV2', ?::jsonb)
-                """, eventId, run, json.writeValueAsString(payload));
+                INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload, traceparent)
+                VALUES (?, 'ANALYSIS_RUN', ?, 'AnalysisRequestedV2', ?::jsonb, ?)
+                """, eventId, run, json.writeValueAsString(payload), traces.current());
         db.update("UPDATE analysis_runs SET current_event_id=? WHERE id=?", eventId, run);
     }
 

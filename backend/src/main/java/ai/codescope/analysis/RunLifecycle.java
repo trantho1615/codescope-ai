@@ -4,6 +4,7 @@ import ai.codescope.api.ApiException;
 import ai.codescope.api.ContractValidator;
 import ai.codescope.auth.LocalAccess;
 import ai.codescope.github.GitHubAppClient;
+import ai.codescope.observability.TraceLink;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -35,13 +36,15 @@ public class RunLifecycle {
     private final ObjectMapper json;
     private final String sourceMode;
     private final boolean checksEnabled;
+    private final TraceLink traces;
 
     public RunLifecycle(JdbcTemplate db, TransactionTemplate tx, LocalAccess access, AnalysisScheduler scheduler,
                         ResultWriter writer, ContractValidator contracts, GitHubAppClient github, ObjectMapper json,
+                        TraceLink traces,
                         @Value("${codescope.source-mode:fixture}") String sourceMode,
                         @Value("${codescope.checks-enabled:false}") boolean checksEnabled) {
         this.db = db; this.tx = tx; this.access = access; this.scheduler = scheduler; this.writer = writer;
-        this.contracts = contracts; this.github = github; this.json = json;
+        this.contracts = contracts; this.github = github; this.json = json; this.traces = traces;
         if (!Set.of("fixture", "github", "github-public").contains(sourceMode)) {
             throw new IllegalStateException("SOURCE_MODE must be fixture, github or github-public");
         }
@@ -97,6 +100,7 @@ public class RunLifecycle {
                 source.put("fullName", run.fullName());
                 source.put("token", token);
             } catch (GitHubAppClient.GitHubException e) {
+                LOG.warn("github_token_failed runId={} status={}", runId, e.status());
                 throw new ApiException(503, "GITHUB_UNAVAILABLE", "Could not obtain a repository token");
             }
         } else if (sourceMode.equals("github-public")) {
@@ -137,9 +141,9 @@ public class RunLifecycle {
             scheduler.transition(runId, "RUNNING", outcome, "worker", ResultWriter.text(result, "errorCode"));
             if (checksEnabled) {
                 db.update("""
-                        INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload)
-                        VALUES (?, 'ANALYSIS_RUN', ?, 'CheckRunRequestedV1', ?::jsonb)""", UUID.randomUUID(), runId,
-                        json.writeValueAsString(Map.of("schemaVersion", 1, "runId", runId)));
+                        INSERT INTO outbox_events(id, aggregate_type, aggregate_id, event_type, payload, traceparent)
+                        VALUES (?, 'ANALYSIS_RUN', ?, 'CheckRunRequestedV1', ?::jsonb, ?)""", UUID.randomUUID(), runId,
+                        json.writeValueAsString(Map.of("schemaVersion", 1, "runId", runId)), traces.current());
             }
             return true;
         }));
